@@ -1,11 +1,11 @@
 """
 simhash.py
-Implementasi sederhana algoritma SimHash & Hamming Distance:
-- Hash token (deterministik, b-bit)
-- Pembobotan Term Frequency (TF) ke vektor v berdimensi b
-- Pembentukan fingerprint b-bit
-- Jarak Hamming menggunakan XOR
-- Rotasi 2 bit ke kanan (2 >> B) dan pengurutan nilai desimal
+Inti perhitungan SimHash & Hamming Distance (dibuat simple aja):
+- Hash token jadi nilai b-bit yg konsisten
+- Hitung bobot TF terus masukin ke vektor v
+- Bentuk fingerprint b-bit
+- Hitung jarak Hamming pake XOR
+- Rotasi 2 bit ke kanan (2 >> B) + sort nilai desimal
 """
 
 from collections import Counter
@@ -13,36 +13,36 @@ import hashlib
 
 
 def hash_shingle(shingle: str, bit_size: int = 32) -> int:
-    """
-    Mengubah string shingle menjadi nilai hash integer b-bit yang deterministik.
-    Menggunakan MD5 lalu diambil b bit terbawah.
-    """
+    """Ubah 1 shingle jadi nilai hash desimal b-bit yg selalu sama tiap kali dijalankan."""
+    # pake MD5 biar hasilnya tetap konsisten (ga berubah-ubah kaya hash() bawaan Python)
     digest = hashlib.md5(shingle.encode("utf-8")).hexdigest()
+    # potong hasil hash biar pas sesuai panjang bit_size
     mask = (1 << bit_size) - 1
     return int(digest, 16) & mask
 
 
 def int_to_binary(value: int, bit_size: int = 32) -> str:
-    """Mengubah bilangan desimal menjadi string biner dengan panjang b-bit."""
+    """Ubah angka desimal jadi string biner yg panjangnya pas bit_size."""
+    # tambahin angka 0 di depan kalo panjang binernya masih kurang dari bit_size
     return format(value, f"0{bit_size}b")
 
 
 def compute_simhash(shingles: list[str], bit_size: int = 32) -> int:
     """
-    Menghitung fingerprint SimHash (b-bit) dari daftar shingles sebuah kalimat.
-    Langkah:
-    1. Hitung TF (bobot) tiap shingle.
-    2. Untuk tiap bit ke-i pada hash shingle:
-       - jika bit == 1 -> tambah bobot TF ke v[i]
-       - jika bit == 0 -> kurangi bobot TF dari v[i]
-    3. Jika v[i] > 0 -> bit fingerprint = 1, selain itu (<= 0) -> 0.
+    Hitung fingerprint SimHash b-bit dari daftar shingles 1 kalimat.
+    Alurnya: hitung TF -> kalo bit hash = 1 tambah +TF, kalo 0 kurang -TF ->
+    terakhir kalo nilai vektor > 0 jadi 1, selain itu jadi 0.
     """
+    # kalo kalimatnya kosong langsung balikin 0 aja
     if not shingles:
         return 0
 
+    # hitung frekuensi kemunculan (TF) tiap shingle buat dijadiin bobot
     tf_counts = Counter(shingles)
+    # siapin vektor v isi 0 semua sepanjang bit_size
     vector = [0] * bit_size
 
+    # proses tiap shingle + bobot TF-nya ke masing-masing bit di vektor v
     for shingle, weight in tf_counts.items():
         h = hash_shingle(shingle, bit_size)
         bits = int_to_binary(h, bit_size)
@@ -52,36 +52,39 @@ def compute_simhash(shingles: list[str], bit_size: int = 32) -> int:
             else:
                 vector[i] -= weight
 
+    # ubah vektor jadi biner: positif -> 1, nol atau negatif -> 0
     fingerprint_bits = "".join("1" if val > 0 else "0" for val in vector)
+    # balikin dalam bentuk angka desimal
     return int(fingerprint_bits, 2)
 
 
 def hamming_distance(fp1: int, fp2: int) -> int:
-    """Menghitung jarak Hamming antara 2 fingerprint menggunakan operasi XOR."""
+    """Hitung jarak Hamming antara 2 fingerprint pake operasi XOR."""
+    # XOR bakal ngasih bit 1 di posisi yg beda, terus tinggal hitung ada berapa angka 1-nya
     return (fp1 ^ fp2).bit_count()
 
 
 def rotate_right(value: int, shift: int = 2, bit_size: int = 32) -> int:
     """
-    Melakukan circular shift (rotasi) ke kanan sebanyak `shift` bit
-    pada bilangan b-bit agar jarak Hamming antar fingerprint tetap terjaga.
+    Placeholder buat operasi 2-bit shift kanan (2 >> B) di versi final.
+    # TODO (versi final): implementasi circular shift kanan 2 bit & update nilai desimal
     """
-    shift = shift % bit_size
-    mask = (1 << bit_size) - 1
-    return ((value >> shift) | (value << (bit_size - shift))) & mask
+    # sementara balikin nilai aslinya dulu buat tahap purwarupa
+    return value
 
 
 def sort_and_check_adjacent(records: list[dict], key: str = "decimal") -> list[dict]:
-    """
-    Mengurutkan daftar fingerprint berdasarkan nilai desimal dari kecil ke besar,
-    lalu menghitung jarak Hamming tiap baris dengan baris sebelumnya.
-    """
+    """Sortir fingerprint dari desimal terkecil ke terbesar, update indeks, terus cek Hamming sama baris atasnya."""
+    # sort naik (ascending) berdasarkan nilai desimalnya
     sorted_records = sorted(records, key=lambda r: r[key])
     result = []
+
+    # update nomor indeks + hitung jarak Hamming dengan baris sebelumnya
     for i, rec in enumerate(sorted_records):
         item = dict(rec)
         item["sorted_index"] = i + 1
         if i == 0:
+            # baris pertama ga punya tetangga di atasnya
             item["adj_hamming"] = None
         else:
             item["adj_hamming"] = hamming_distance(

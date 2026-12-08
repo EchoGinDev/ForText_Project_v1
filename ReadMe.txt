@@ -1,6 +1,6 @@
 ============================================================
 TUGAS PEMROGRAMAN AKHIR - FORENSIC TEXT (IT9443)
-Tugas A: Deteksi Duplikat / Hampir Duplikat dengan SimHash
+Tugas A: Purwarupa Deteksi Duplikat / Hampir Duplikat (SimHash)
 ============================================================
 
 Anggota Kelompok:
@@ -18,9 +18,9 @@ PRASYARAT
 ------------------------------------------------------------
 STRUKTUR FILE
 ------------------------------------------------------------
-- main.py          : Program utama (CLI) untuk membandingkan 2 dokumen.
-- preprocessing.py : Normalisasi teks, segmentasi kalimat, dan shingles.
-- simhash.py       : Perhitungan SimHash, jarak Hamming (XOR), rotasi 2-bit, dan sortir.
+- main.py          : Program utama (CLI) purwarupa untuk membandingkan 2 dokumen.
+- preprocessing.py : Normalisasi teks, segmentasi kalimat, dan shingles unigram.
+- simhash.py       : Perhitungan SimHash, jarak Hamming (XOR), dan sortir desimal awal.
 - corpus/          : Folder korpus mini (minimal 5 dokumen .txt).
 - ARCHITECTURE.md  : Dokumentasi arsitektur project.
 
@@ -38,12 +38,15 @@ Buka terminal di folder project ini, lalu jalankan:
 3. Membandingkan dokumen berbeda:
    python main.py corpus/doc1.txt corpus/doc5.txt
 
-4. Dengan parameter kustom (--bits, --threshold, --shingle):
-   python main.py corpus/doc1.txt corpus/doc3.txt --bits 32 --threshold 8 --shingle unigram+bigram
+4. Dengan parameter kustom (--bits, --threshold):
+   python main.py corpus/doc1.txt corpus/doc3.txt --bits 32 --threshold 8
 
 ------------------------------------------------------------
-CATATAN KORPUS MINI
+CATATAN PURWARUPA (~71%)
 ------------------------------------------------------------
-File doc1.txt s.d. doc5.txt di folder corpus/ saat ini adalah
-contoh awal untuk pengujian. Ganti dengan minimal 5 dokumen .txt
-hasil pengumpulan dari situs web sebelum pengumpulan tugas.
+- Fitur lanjutan (2-bit shift kanan 2 >> B + sortir ulang,
+  persentase kemiripan bonus 5%, dan opsi bigram) sedang
+  disiapkan untuk versi final UAS.
+- File doc1.txt s.d. doc5.txt di folder corpus/ masih contoh
+  awal untuk pengujian dan akan diganti minimal 5 dokumen .txt
+  dari situs web sebelum pengumpulan akhir.

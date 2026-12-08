@@ -1,0 +1,9 @@
+# Python cache
+__pycache__/
+*.py[cod]
+
+# Temporary VS Code Code Runner file
+tempCodeRunnerFile.py
+
+# Backup lokal (jangan ikut di-push ke GitHub)
+backup/

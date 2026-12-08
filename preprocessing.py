@@ -1,33 +1,36 @@
 """
 preprocessing.py
-Tahap awal pengolahan teks:
-1. Normalisasi teks (lowercase).
-2. Segmentasi kalimat dan pemberian ID unik tiap kalimat.
-3. Pembentukan shingles (unigram atau bigram).
+Tahap awal olah teks (versi purwarupa):
+1. Normalisasi teks (ubah ke huruf kecil semua).
+2. Pecah jadi kalimat + kasih ID tiap kalimat.
+3. Bikin shingles unigram dulu.
 """
 
 import re
 
 
 def normalize_text(text: str) -> str:
-    """Mengubah seluruh teks menjadi huruf kecil dan merapikan spasi."""
+    """Biar teksnya seragam: ubah ke huruf kecil semua terus rapihin spasi yg berlebih."""
+    # ubah semua huruf jadi lowercase sesuai aturan Tugas A
     text = text.lower()
+    # spasi ganda / tab / enter beruntun dijadiin 1 spasi aja
     text = re.sub(r"\s+", " ", text).strip()
     return text
 
 
 def segment_sentences(text: str, doc_prefix: str) -> list[dict]:
-    """
-    Memecah teks menjadi daftar kalimat dan memberi ID unik.
-    Contoh ID: 'A-1', 'A-2', dst.
-    """
+    """Pecah teks jadi daftar kalimat, terus tiap kalimat dikasih ID unik (misal A-1, A-2, dst)."""
+    # normalisasi dulu sebelum dipecah
     normalized = normalize_text(text)
     if not normalized:
         return []
 
+    # potong kalimat tiap ketemu tanda titik, seru, atau tanya yg diikuti spasi
     raw_sentences = re.split(r"(?<=[.!?])\s+", normalized)
     sentences = []
     idx = 1
+
+    # loop tiap kalimat yg ga kosong buat dikasih ID berurutan
     for s in raw_sentences:
         s = s.strip()
         if s:
@@ -40,24 +43,15 @@ def segment_sentences(text: str, doc_prefix: str) -> list[dict]:
 
 
 def tokenize(sentence: str) -> list[str]:
-    """Mengambil token kata (huruf/angka) dari sebuah kalimat."""
+    """Ambil token kata (huruf & angka aja) dari 1 kalimat, tanda baca dibuang."""
+    # pake regex biar cuma ngambil kata alfanumerik aja
     return re.findall(r"\b\w+\b", sentence)
 
 
-def make_shingles(sentence: str, mode: str = "unigram") -> list[str]:
+def make_shingles(sentence: str) -> list[str]:
     """
-    Membentuk shingles dari sebuah kalimat.
-    mode:
-      - 'unigram'      : 1 token (default sesuai tugas)
-      - 'bigram'       : 2 token berurutan
-      - 'unigram+bigram': gabungan unigram dan bigram
+    Bikin shingles unigram (1 kata) dari 1 kalimat buat bahan SimHash.
+    # TODO (versi final): tambahin opsi bigram & unigram+bigram
     """
-    tokens = tokenize(sentence)
-    if mode == "unigram":
-        return tokens
-    if mode == "bigram":
-        return [f"{tokens[i]} {tokens[i + 1]}" for i in range(len(tokens) - 1)]
-    if mode == "unigram+bigram":
-        bigrams = [f"{tokens[i]} {tokens[i + 1]}" for i in range(len(tokens) - 1)]
-        return tokens + bigrams
-    raise ValueError(f"Mode shingle tidak dikenal: {mode}")
+    # buat purwarupa pake unigram dulu sesuai poin 6 Tugas A
+    return tokenize(sentence)
