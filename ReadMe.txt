@@ -13,33 +13,38 @@ Anggota Kelompok:
 PRASYARAT
 ------------------------------------------------------------
 - Python 3.10 atau lebih baru.
-- Tidak memerlukan library eksternal (pure Python standard library).
+- Mode CLI (main.py): tidak memerlukan library eksternal.
+- Mode Web UI (app.py): perlu install Streamlit (`pip install -r requirements.txt`).
 
 ------------------------------------------------------------
 STRUKTUR FILE
 ------------------------------------------------------------
+- app.py           : Antarmuka web sederhana (Streamlit) untuk demo purwarupa.
 - main.py          : Program utama (CLI) purwarupa untuk membandingkan 2 dokumen.
 - preprocessing.py : Normalisasi teks, segmentasi kalimat, dan shingles unigram.
 - simhash.py       : Perhitungan SimHash, jarak Hamming (XOR), dan sortir desimal awal.
 - corpus/          : Folder korpus mini (minimal 5 dokumen .txt).
+- requirements.txt : Dependensi untuk antarmuka Streamlit.
 - ARCHITECTURE.md  : Dokumentasi arsitektur project.
 
 ------------------------------------------------------------
 CARA MENJALANKAN PROGRAM
 ------------------------------------------------------------
-Buka terminal di folder project ini, lalu jalankan:
+Buka terminal di folder project ini:
 
-1. Perbandingan standar (32-bit, unigram, threshold Hamming < 6):
-   python main.py corpus/doc1.txt corpus/doc2.txt
+[A] Mode Web UI (Streamlit — paling mudah saat demo):
+    pip install -r requirements.txt
+    streamlit run app.py
 
-2. Membandingkan dokumen hampir duplikat:
-   python main.py corpus/doc1.txt corpus/doc3.txt
+[B] Mode Terminal (CLI):
+    1. Mode menu interaktif (paling simpel, tinggal pilih nomor dokumen):
+       python main.py
 
-3. Membandingkan dokumen berbeda:
-   python main.py corpus/doc1.txt corpus/doc5.txt
+    2. Atau langsung ketik path file (opsional):
+       python main.py corpus/doc1_asli.txt corpus/doc3_hampir_duplikat_ringan.txt
 
-4. Dengan parameter kustom (--bits, --threshold):
-   python main.py corpus/doc1.txt corpus/doc3.txt --bits 32 --threshold 8
+    3. Parameter kustom (--bits, --threshold):
+       python main.py --bits 32 --threshold 8
 
 ------------------------------------------------------------
 CATATAN PURWARUPA (~71%)

@@ -14,7 +14,7 @@ Mendeteksi apakah dua dokumen teks (`.txt`) merupakan **duplikat** atau **hampir
 ## 2. Prinsip Desain
 
 - **Sederhana & Tanpa Over-Engineering**: Cukup fungsi-fungsi biasa (`def`) dan tipe data standar (`dict`, `list`, `int`, `str`). Tidak memakai class/framework yang tidak perlu.
-- **Zero External Dependencies**: Hanya menggunakan Python Standard Library (`re`, `hashlib`, `collections`, `pathlib`, `argparse`) agar mudah dijalankan di mesin siapa pun tanpa `pip install`.
+- **Minim Dependensi**: Inti algoritma (`preprocessing.py`, `simhash.py`, `main.py`) 100% Python Standard Library; antarmuka web opsional (`app.py`) hanya membutuhkan `streamlit`.
 - **Terstruktur Sesuai Tahap Tugas A**: Setiap modul memetakan tahap yang jelas dari panduan tugas sehingga mudah dibagi antar anggota kelompok.
 
 ## 3. Struktur Folder
@@ -22,8 +22,11 @@ Mendeteksi apakah dua dokumen teks (`.txt`) merupakan **duplikat** atau **hampir
 ```text
 ForText_Project_v1/
 ├── ARCHITECTURE.md      # Dokumentasi arsitektur ini (selalu diupdate tiap ada perubahan)
+├── WORKFLOW_SISTEM.md   # Diagram dan penjelasan alur kerja sistem end-to-end
 ├── ReadMe.txt           # Panduan menjalankan program + NIM & Nama anggota (syarat pengumpulan)
 ├── main.py              # Entry point CLI purwarupa: baca 2 file, jalankan SimHash, cetak laporan
+├── app.py               # Antarmuka web sederhana (Streamlit) untuk demo purwarupa
+├── requirements.txt     # Daftar dependensi untuk antarmuka Streamlit (`streamlit`)
 ├── preprocessing.py     # Normalisasi lowercase, segmentasi kalimat (+ ID), tokenisasi & unigram
 ├── simhash.py           # Hash token b-bit, bobot TF, vektor v, fingerprint, XOR Hamming & sort awal
 ├── backup/              # Backup versi lengkap sebelum di-nerf ke purwarupa (~71%)
@@ -68,8 +71,9 @@ doc_a.txt & doc_b.txt
 | File | Fungsi Utama | Tanggung Jawab |
 | :--- | :--- | :--- |
 | `preprocessing.py` | `normalize_text`, `segment_sentences`, `tokenize`, `make_shingles` | Menyiapkan teks mentah menjadi daftar kalimat ber-ID dan shingles unigram. |
-| `simhash.py` | `hash_shingle`, `int_to_binary`, `compute_simhash`, `hamming_distance`, `rotate_right` *(TODO)*, `sort_and_check_adjacent` | Inti komputasi SimHash, XOR Hamming, dan pengurutan desimal awal. |
-| `main.py` | `load_text`, `build_fingerprints`, `compare_documents`, `print_report`, `main` | Mengorkestrasi pipeline purwarupa untuk 2 dokumen dan menyediakan antarmuka CLI. |
+| `simhash.py` | `hash_shingle`, `int_to_binary`, `compute_simhash`, `hamming_distance`, `rotate_right`, `rotate_left`, `sort_and_check_adjacent` | Inti komputasi SimHash, XOR Hamming, rotasi 2-bit kanan (`2 >> B`) & kiri (`B << 2`), dan pengurutan desimal. |
+| `main.py` | `load_text`, `build_fingerprints`, `compare_documents`, `print_report`, `pick_file`, `run_interactive_menu`, `main` | Mengorkestrasi pipeline purwarupa untuk 2 dokumen (mendukung menu interaktif pilih angka & argumen CLI). |
+| `app.py` | `get_corpus_files`, `save_uploaded_temp`, `get_indication`, `render_app` | Antarmuka web Streamlit (pilih file korpus/upload, atur bit & threshold, tampilkan hasil dalam tab). |
 
 ## 6. Parameter Konfigurasi (CLI `main.py`)
 
@@ -94,3 +98,15 @@ doc_a.txt & doc_b.txt
 | 2026-12-09 | v0.3 | Menyesuaikan gaya bahasa komentar dan docstring di `preprocessing.py`, `simhash.py`, dan `main.py` ke idiolek santai-ringkas pengguna. |
 | 2026-12-09 | v0.4 | Membuat folder `backup/` untuk versi lengkap dan menyesuaikan kode aktif ke versi purwarupa (~71%) untuk demo minggu ke-15 (`rotate_right`, bonus 5%, dan opsi bigram dijadikan `# TODO`). |
 | 2026-12-09 | v0.5 | Menambahkan `.gitignore` untuk mengabaikan `__pycache__/`, `tempCodeRunnerFile.py`, dan `backup/` sebelum commit ke GitHub. |
+| 2026-12-09 | v0.6 | Merapikan format tampilan output CLI di `print_report()` (`main.py`) dengan tabel ASCII, perataan angka, label status, dan *text wrapping* kalimat panjang. |
+| 2026-12-09 | v0.7 | Menambahkan slide presentasi purwarupa 8 slide (`Presentasi_Purwarupa_TugasA_SimHash.pptx`). |
+| 2026-12-09 | v0.8 | Memperjelas blok `RINGKASAN HASIL PURWARUPA` di `main.py` (rincian total kalimat, jumlah identik vs mirip, indikasi sementara, dan daftar TODO per baris). |
+| 2026-12-09 | v0.9 | Menambahkan antarmuka web sederhana berbasis Streamlit (`app.py` + `requirements.txt`) yang memanggil langsung `compare_documents()` dari `main.py` untuk mempermudah demo. |
+| 2026-12-09 | v0.10 | Menambahkan indikator jumlah pengulangan/iterasi perhitungan Hamming distance (pasangan A vs B, sortir awal, dan total) pada output CLI `main.py`. |
+| 2026-12-09 | v0.11 | Menambahkan dokumentasi alur kerja sistem (`WORKFLOW_SISTEM.md`) lengkap dengan diagram Mermaid dan contoh alur data. |
+| 2026-12-09 | v0.12 | Menambahkan tabel rincian jumlah iterasi (rumus + contoh angka nyata) di `WORKFLOW_SISTEM.md`. |
+| 2026-12-09 | v0.13 | Menambahkan menu interaktif pilih nomor dokumen (`pick_file` & `run_interactive_menu`) di `main.py` agar demo CLI cukup menjalankan `python main.py` tanpa mengetik path file manual. |
+| 2026-12-09 | v0.14 | Mengaktifkan indikator **Persentase Kemiripan (%)** dan **Kesimpulan** status duplikat di `main.py` (CLI) dan `app.py` (Streamlit). |
+| 2026-12-09 | v0.15 | Mengaktifkan rotasi bit `rotate_right()` (`2 >> B`) dan `rotate_left()` (`B << 2`) di `simhash.py`, serta menambahkan tabel & indikator geser kanan/kiri di hasil output `main.py`. |
+| 2026-12-09 | v0.16 | Membuat ulang `Presentasi_Purwarupa_TugasA_SimHash.pptx` (8 slide) agar sinkron dengan fitur terbaru (rotasi kanan/kiri, indikator iterasi, bonus 5%, CLI menu interaktif, dan Streamlit UI). |
+| 2026-12-09 | v0.17 | Menambahkan iterasi rotasi berulang (`Rotate 2-bit -> Sort -> Hitung Hamming` terus-menerus selama `bit_size // 2` putaran) dan tabel `[5]` di `main.py`. |

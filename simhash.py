@@ -66,11 +66,24 @@ def hamming_distance(fp1: int, fp2: int) -> int:
 
 def rotate_right(value: int, shift: int = 2, bit_size: int = 32) -> int:
     """
-    Placeholder buat operasi 2-bit shift kanan (2 >> B) di versi final.
-    # TODO (versi final): implementasi circular shift kanan 2 bit & update nilai desimal
+    Geser bit ke kanan secara muter (circular shift, 2 >> B) sebanyak `shift` bit,
+    biar angka desimalnya ke-update tapi jarak Hamming antar fingerprint ga berubah.
     """
-    # sementara balikin nilai aslinya dulu buat tahap purwarupa
-    return value
+    shift = shift % bit_size
+    mask = (1 << bit_size) - 1
+    # geser kanan, terus bit yg keluar di kanan dipindahin ke paling kiri
+    return ((value >> shift) | (value << (bit_size - shift))) & mask
+
+
+def rotate_left(value: int, shift: int = 2, bit_size: int = 32) -> int:
+    """
+    Geser bit ke kiri secara muter (circular shift, B << 2) sebanyak `shift` bit,
+    biar angka desimalnya ke-update tapi jarak Hamming antar fingerprint tetap sama.
+    """
+    shift = shift % bit_size
+    mask = (1 << bit_size) - 1
+    # geser kiri, terus bit yg keluar di kiri dipindahin ke paling kanan
+    return ((value << shift) | (value >> (bit_size - shift))) & mask
 
 
 def sort_and_check_adjacent(records: list[dict], key: str = "decimal") -> list[dict]:
