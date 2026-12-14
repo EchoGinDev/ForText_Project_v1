@@ -1,11 +1,12 @@
 """
 main.py
-Entry point CLI sederhana (versi purwarupa ~71%) buat deteksi duplikat /
-hampir duplikat antara 2 dokumen teks (.txt) pake SimHash & Hamming Distance.
+Entry point CLI buat deteksi duplikat / hampir duplikat antara 2 dokumen teks (.txt)
+pake SimHash, Hamming Distance, rotasi 2-bit, dan persentase kemiripan.
 
 Contoh penggunaan:
-    python main.py corpus/doc1.txt corpus/doc2.txt
-    python main.py corpus/doc1.txt corpus/doc3.txt --bits 32 --threshold 6
+    python main.py
+    python main.py corpus/doc1_asli.txt corpus/doc3_hampir_duplikat_ringan.txt
+    python main.py corpus/doc1_asli.txt corpus/doc3_hampir_duplikat_ringan.txt --bits 32 --threshold 6
 """
 
 import argparse
@@ -56,13 +57,12 @@ def compare_documents(
     threshold: int = 6,
 ) -> dict:
     """
-    Function utama (versi purwarupa) buat bandingin 2 dokumen:
+    Function utama buat bandingin 2 dokumen:
     1. Bikin fingerprint tiap kalimat di Dokumen A & B (unigram).
     2. Cari pasangan kalimat yg jarak Hamming-nya < threshold.
-    3. Gabung semua fingerprint -> sort awal berdasarkan nilai desimal.
-    # TODO (versi final):
-    - Tambahin operasi 2-bit shift kanan (2 >> B) & sortir ulang.
-    - Tambahin hitung persentase kemiripan (bonus 5%) & klasifikasi otomatis.
+    3. Gabung semua fingerprint -> sort awal, geser kanan (2 >> B), geser kiri (B << 2),
+       serta loop iterasi rotasi berulang sebanyak bit_size // 2 putaran.
+    4. Hitung persentase kemiripan (bonus 5%) & klasifikasi status duplikat.
     """
     # bikin fingerprint dulu buat kedua dokumen
     fp_a = build_fingerprints(load_text(file_a), "A", bit_size)

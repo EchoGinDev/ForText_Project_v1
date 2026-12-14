@@ -8,8 +8,8 @@
 
 Mendeteksi apakah dua dokumen teks (`.txt`) merupakan **duplikat** atau **hampir duplikat** menggunakan algoritma **SimHash** dan **Hamming Distance** (Tugas Pemrograman Akhir A — Forensic Text IT9443).
 
-- **Status saat ini:** **Purwarupa (~71%)** — siap untuk demonstrasi purwarupa (pertemuan ke-15).
-- **Backup versi lengkap:** Tersimpan di folder `backup/` (`main.py`, `preprocessing.py`, `simhash.py`, `ReadMe.txt`, `ARCHITECTURE.md`).
+- **Status saat ini:** **~90% (Sinkron CLI & Web UI)** — seluruh fitur utama SimHash, rotasi 2-bit kanan/kiri, loop iterasi berulang, dan persentase kemiripan (bonus 5%) sudah aktif di `main.py` dan `app.py`.
+- **Backup versi awal:** Tersimpan di folder `backup/` (diabaikan di `.gitignore`).
 
 ## 2. Prinsip Desain
 
@@ -72,8 +72,8 @@ doc_a.txt & doc_b.txt
 | :--- | :--- | :--- |
 | `preprocessing.py` | `normalize_text`, `segment_sentences`, `tokenize`, `make_shingles` | Menyiapkan teks mentah menjadi daftar kalimat ber-ID dan shingles unigram. |
 | `simhash.py` | `hash_shingle`, `int_to_binary`, `compute_simhash`, `hamming_distance`, `rotate_right`, `rotate_left`, `sort_and_check_adjacent` | Inti komputasi SimHash, XOR Hamming, rotasi 2-bit kanan (`2 >> B`) & kiri (`B << 2`), dan pengurutan desimal. |
-| `main.py` | `load_text`, `build_fingerprints`, `compare_documents`, `print_report`, `pick_file`, `run_interactive_menu`, `main` | Mengorkestrasi pipeline purwarupa untuk 2 dokumen (mendukung menu interaktif pilih angka & argumen CLI). |
-| `app.py` | `get_corpus_files`, `save_uploaded_temp`, `get_indication`, `render_app` | Antarmuka web Streamlit (pilih file korpus/upload, atur bit & threshold, tampilkan hasil dalam tab). |
+| `main.py` | `load_text`, `build_fingerprints`, `compare_documents`, `print_report`, `pick_file`, `run_interactive_menu`, `main` | Mengorkestrasi pipeline SimHash untuk 2 dokumen (mendukung menu interaktif pilih angka & argumen CLI, lengkap dengan rotasi 2-bit, loop iterasi, dan persentase kemiripan). |
+| `app.py` | `get_corpus_files`, `save_uploaded_temp`, `get_indication`, `build_sorted_table_rows`, `render_app` | Antarmuka web Streamlit yang sinkron dengan CLI terbaru (metrik, ringkasan iterasi Hamming, indikator geser bit, dan 6 tab hasil). |
 
 ## 6. Parameter Konfigurasi (CLI `main.py`)
 
@@ -81,12 +81,13 @@ doc_a.txt & doc_b.txt
 - `--bits`: Dimensi bit vektor SimHash (default: `32`).
 - `--threshold`: Nilai ambang jarak Hamming agar kalimat dianggap mirip (default: `6`).
 
-## 7. Sisa Pekerjaan Menuju Versi Final (29%)
+## 7. Sisa Pekerjaan Menuju Versi Final (~10%)
 
-- [ ] Implementasi penuh `rotate_right()` (2-bit shift kanan `2 >> B`) & tabel sortir ulang.
-- [ ] Perhitungan persentase kemiripan (bonus 5%) & klasifikasi status duplikat otomatis.
-- [ ] Opsi shingle `bigram` / `unigram+bigram`.
-- [ ] Mengganti `corpus/doc1.txt`–`doc5.txt` dengan minimal 5 dokumen `.txt` asli dari situs web.
+- [x] Implementasi penuh `rotate_right()` (2-bit shift kanan `2 >> B`), `rotate_left()` (`B << 2`), & loop iterasi rotasi berulang.
+- [x] Perhitungan persentase kemiripan (bonus 5%) & klasifikasi status duplikat otomatis.
+- [x] Sinkronisasi Web UI (`app.py`) dengan seluruh output CLI terbaru (`main.py`).
+- [ ] Opsi shingle `bigram` / `unigram+bigram` di `preprocessing.py`.
+- [ ] Mengganti `corpus/doc1_asli.txt`–`doc5_berbeda_topik.txt` dengan minimal 5 dokumen `.txt` asli dari situs web.
 - [ ] Melengkapi NIM & Nama anggota di `ReadMe.txt` lalu mengarsipkan project (tanpa `reference/` dan `backup/`).
 
 ## 8. Riwayat Perubahan (Changelog)
@@ -110,3 +111,4 @@ doc_a.txt & doc_b.txt
 | 2026-12-09 | v0.15 | Mengaktifkan rotasi bit `rotate_right()` (`2 >> B`) dan `rotate_left()` (`B << 2`) di `simhash.py`, serta menambahkan tabel & indikator geser kanan/kiri di hasil output `main.py`. |
 | 2026-12-09 | v0.16 | Membuat ulang `Presentasi_Purwarupa_TugasA_SimHash.pptx` (8 slide) agar sinkron dengan fitur terbaru (rotasi kanan/kiri, indikator iterasi, bonus 5%, CLI menu interaktif, dan Streamlit UI). |
 | 2026-12-09 | v0.17 | Menambahkan iterasi rotasi berulang (`Rotate 2-bit -> Sort -> Hitung Hamming` terus-menerus selama `bit_size // 2` putaran) dan tabel `[5]` di `main.py`. |
+| 2026-12-14 | v0.18 | Sinkronisasi Web UI (`app.py`) dengan seluruh fitur CLI terbaru (`sorted_right`, `sorted_left`, `rotation_history`, ringkasan iterasi Hamming & indikator geser bit) serta pembaruan status dokumentasi (~90%). |

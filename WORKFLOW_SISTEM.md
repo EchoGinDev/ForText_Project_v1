@@ -26,11 +26,12 @@ flowchart TD
     J --> L["Filter Pasangan Mirip<br/>Hamming < threshold"]
     K --> M["Tabel Sortir Awal<br/>(No, ID, Desimal, Adj Hamming, Status)"]
 
-    L --> N["7. Output Laporan Purwarupa<br/>Ringkasan + Iterasi Hamming + Indikasi"]
-    M --> N
+    I --> O["6C. Rotasi 2-Bit (2 >> B & B << 2)<br/>+ Loop Berulang (b // 2 Putaran)<br/>simhash.rotate_right() & rotate_left()"]
+    L --> P["7. Persentase Kemiripan (Bonus 5%)<br/>& Kesimpulan Status Duplikat"]
 
-    K -. "TODO Versi Final UAS" .-> O["2-bit Shift Kanan (2 >> B)<br/>& Sortir Ulang"]
-    L -. "TODO Versi Final UAS" .-> P["Persentase Kemiripan<br/>(Bonus 5%) & Status Final"]
+    M --> N["8. Output Laporan Lengkap (CLI & Web UI)<br/>Ringkasan + Iterasi + Tabel [1]-[5]"]
+    O --> N
+    P --> N
 ```
 
 ---
@@ -65,19 +66,24 @@ Untuk setiap kalimat:
 ### Tahap 4 — Perhitungan Jarak Hamming (`simhash.py` & `main.py`)
 Jarak Hamming dihitung dengan operasi bitwise **XOR** (`fp1 ^ fp2`) lalu menghitung jumlah bit `1` (*popcount*).
 
-Pada versi purwarupa ini, perhitungan Hamming dilakukan di 2 tahap:
+Pada versi terbaru, perhitungan Hamming dilakukan di beberapa tahap:
 1. **Perbandingan Berpasangan (Dokumen A vs Dokumen B)**:
    - Setiap kalimat di Dokumen A dibandingkan dengan semua kalimat di Dokumen B (`jumlah_A × jumlah_B` iterasi).
    - Pasangan dengan jarak Hamming terkecil dan `< threshold` dicatat sebagai **kalimat mirip** (`0` = `IDENTIK`, `1..threshold-1` = `MIRIP`).
 2. **Sortir Desimal Awal (`sort_and_check_adjacent`)**:
    - Semua fingerprint dari Dokumen A dan B digabung, diurutkan dari nilai desimal terkecil ke terbesar, lalu dihitung **Adjacent Hamming** antara tiap baris dengan 1 baris di atasnya (`(jumlah_A + jumlah_B) - 1` iterasi).
+3. **Rotasi 2-Bit Kanan (`2 >> B`), Kiri (`B << 2`), & Loop Berulang**:
+   - Geser kanan 2-bit (`rotate_right`) dan geser kiri 2-bit (`rotate_left`), masing-masing disortir ulang dan dihitung Adjacent Hamming-nya.
+   - Iterasi rotasi berulang sebanyak `bit_size // 2` putaran (`16` putaran untuk `32`-bit) untuk memantau pasangan mirip yang bersebelahan di tiap putaran.
 
-### Tahap 5 — Output & Ringkasan (`main.py` / `app.py`)
-- **CLI (`main.py`)** menampilkan:
+### Tahap 5 — Output & Ringkasan (`main.py` & `app.py`)
+- **CLI (`main.py`)** dan **Web UI (`app.py`)** kini menampilkan informasi yang sinkron:
   1. Daftar pasangan kalimat mirip (`Hamming < threshold`).
-  2. Tabel sortir desimal awal (`No`, `ID`, `Desimal`, `Adj Hamming`, `Keterangan`).
-  3. Ringkasan hasil: total kalimat, jumlah kalimat cocok (identik vs mirip), **total iterasi Hamming** (rincian pasangan A vs B + sortir awal), indikasi sementara, dan daftar TODO tahap final.
-- **Web UI (`app.py`)** menampilkan hasil yang sama secara interaktif melalui kartu metrik dan 3 tab (*Pasangan Kalimat Mirip*, *Tabel Sortir Awal*, *Isi Dokumen A & B*).
+  2. Tabel sortir desimal awal (`[2]`).
+  3. Tabel setelah geser kanan 2-bit `2 >> B` (`[3]`) dan geser kiri 2-bit `B << 2` (`[4]`).
+  4. Tabel iterasi Hamming berulang selama `bit_size // 2` putaran (`[5]`).
+  5. Ringkasan hasil: total kalimat, jumlah kalimat cocok (identik vs mirip), **total iterasi Hamming** beserta rincian tiap tahap, indikator geser bit, serta **Persentase Kemiripan (bonus 5%)** & kesimpulan status (*Duplikat*, *Hampir Duplikat*, *Sebagian Mirip*, atau *Tidak Duplikat*).
+- **Web UI (`app.py`)** menyajikannya secara interaktif melalui kartu metrik, expander ringkasan iterasi/geser bit, dan 6 tab (termasuk tab `[6] Isi Dokumen A & B`).
 
 ---
 
@@ -116,8 +122,8 @@ Misalkan:
 
 ---
 
-## 5. Rencana Alur Tambahan di Versi Final UAS (29%)
+## 5. Sisa Rencana Menuju Versi Final UAS (~10%)
 
-1. **Rotasi 2-bit ke Kanan (`2 >> B`)**: menggeser bit secara *circular* di `rotate_right()`, memperbarui nilai desimal, lalu menyortir ulang agar pasangan kalimat mirip yang awalnya terpisah bisa bersebelahan.
-2. **Persentase Kemiripan (Bonus 5%)**: menghitung rasio kalimat yang memiliki jarak Hamming minimal terhadap total kalimat untuk menentukan status akhir (*Duplikat*, *Hampir Duplikat*, atau *Tidak Duplikat*).
-3. **Opsi Shingle**: mengaktifkan pilihan `bigram` dan `unigram+bigram`.
+1. **Opsi Shingle**: mengaktifkan pilihan `bigram` dan `unigram+bigram` di `preprocessing.py`.
+2. **Korpus Web Asli**: mengganti 5 file contoh di `corpus/` dengan minimal 5 dokumen `.txt` asli dari situs web.
+3. **Administrasi Pengumpulan**: melengkapi NIM & Nama anggota di `ReadMe.txt` lalu mengarsipkan project (`.zip`/`.rar`).
