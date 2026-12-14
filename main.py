@@ -25,20 +25,37 @@ from simhash import (
 
 
 def load_text(filepath: str) -> str:
-    """Baca isi file .txt pake encoding UTF-8, simple aja."""
+    """
+    Kode ini: Helper pembacaan file teks (.txt) dari korpus.
+    Fungsi  : Membaca seluruh isi dokumen teks menggunakan encoding UTF-8 lewat pathlib
+              agar kompatibel di Windows, Linux, maupun macOS.
+    Param   : filepath (str) -> path menuju file .txt.
+    Return  : str -> isi teks mentah dokumen.
+    """
     # pake pathlib biar path file aman di Windows maupun Linux/Mac
     return Path(filepath).read_text(encoding="utf-8")
 
 
-def build_fingerprints(text: str, doc_prefix: str, bit_size: int) -> list[dict]:
-    """Ubah 1 dokumen jadi list fingerprint SimHash buat tiap kalimatnya."""
+def build_fingerprints(
+    text: str,
+    doc_prefix: str,
+    bit_size: int,
+    shingle_mode: str = "unigram",
+) -> list[dict]:
+    """
+    Kode ini: Pipeline pembentuk fingerprint SimHash untuk seluruh kalimat di 1 dokumen.
+    Fungsi  : Memanggil segment_sentences() -> make_shingles() -> compute_simhash() untuk
+              setiap kalimat, lalu menyimpan ID, teks, nilai desimal, dan biner b-bit.
+    Param   : text (str), doc_prefix ('A'/'B'), bit_size (int), shingle_mode (str).
+    Return  : list[dict] -> daftar fingerprint tiap kalimat dalam dokumen.
+    """
     # pecah teks jadi kalimat ber-ID (udah sekalian di-lowercase di dalamnya)
     sentences = segment_sentences(text, doc_prefix)
     fingerprints = []
 
-    # tiap kalimat dibikin shingles unigram-nya terus langsung dihitung SimHash-nya
+    # tiap kalimat dibikin shingles-nya (unigram/bigram/unigram+bigram) terus dihitung SimHash-nya
     for s in sentences:
-        shingles = make_shingles(s["text"])
+        shingles = make_shingles(s["text"], mode=shingle_mode)
         fp = compute_simhash(shingles, bit_size=bit_size)
         fingerprints.append({
             "doc": doc_prefix,
@@ -55,18 +72,22 @@ def compare_documents(
     file_b: str,
     bit_size: int = 32,
     threshold: int = 6,
+    shingle_mode: str = "unigram",
 ) -> dict:
     """
-    Function utama buat bandingin 2 dokumen:
-    1. Bikin fingerprint tiap kalimat di Dokumen A & B (unigram).
-    2. Cari pasangan kalimat yg jarak Hamming-nya < threshold.
-    3. Gabung semua fingerprint -> sort awal, geser kanan (2 >> B), geser kiri (B << 2),
-       serta loop iterasi rotasi berulang sebanyak bit_size // 2 putaran.
-    4. Hitung persentase kemiripan (bonus 5%) & klasifikasi status duplikat.
+    Kode ini: Fungsi orkestrator utama perbandingan 2 dokumen (Poin 3 & 12-17 Tugas A).
+    Fungsi  : Menjalankan seluruh alur deteksi duplikat:
+              1) Membentuk fingerprint tiap kalimat di Dokumen A & B.
+              2) Mencari pasangan kalimat dengan jarak Hamming terkecil & < threshold.
+              3) Menggabungkan A+B -> sortir awal, geser kanan (2 >> B), geser kiri (B << 2),
+                 serta loop rotasi berulang sebanyak bit_size // 2 putaran.
+              4) Menghitung total iterasi Hamming, persentase kemiripan (bonus 5%), & status.
+    Param   : file_a (str), file_b (str), bit_size (int), threshold (int), shingle_mode (str).
+    Return  : dict -> seluruh hasil analisis untuk ditampilkan di CLI (main.py) maupun Web UI (app.py).
     """
     # bikin fingerprint dulu buat kedua dokumen
-    fp_a = build_fingerprints(load_text(file_a), "A", bit_size)
-    fp_b = build_fingerprints(load_text(file_b), "B", bit_size)
+    fp_a = build_fingerprints(load_text(file_a), "A", bit_size, shingle_mode)
+    fp_b = build_fingerprints(load_text(file_b), "B", bit_size, shingle_mode)
 
     # 1. Bandingin tiap kalimat di A sama semua kalimat di B, cari yg jarak Hamming-nya paling kecil
     similar_pairs = []
@@ -205,6 +226,7 @@ def compare_documents(
         "file_b": file_b,
         "bit_size": bit_size,
         "threshold": threshold,
+        "shingle_mode": shingle_mode,
         "fp_a": fp_a,
         "fp_b": fp_b,
         "similar_pairs": similar_pairs,
@@ -228,7 +250,14 @@ def compare_documents(
 
 
 def print_report(result: dict) -> None:
-    """Cetak hasil perbandingan purwarupa ke terminal dengan format tabel yg rapi."""
+    """
+    Kode ini: Formatter output laporan ke terminal (CLI).
+    Fungsi  : Mencetak seluruh hasil dari compare_documents() ke terminal dalam format tabel ASCII
+              yang rapi: [1] Pasangan Mirip, [2] Sortir Awal, [3] Geser Kanan 2-Bit,
+              [4] Geser Kiri 2-Bit, [5] Iterasi Berulang, dan Ringkasan Akhir.
+    Param   : result (dict) -> dictionary hasil kembalian compare_documents().
+    Return  : None (langsung cetak ke stdout).
+    """
     width = 72
     threshold = result["threshold"]
 
@@ -240,7 +269,7 @@ def print_report(result: dict) -> None:
     print(f"  Dokumen A      : {result['file_a']} ({len(result['fp_a'])} kalimat)")
     print(f"  Dokumen B      : {result['file_b']} ({len(result['fp_b'])} kalimat)")
     print(
-        f"  Konfigurasi    : {result['bit_size']}-bit | Shingle: unigram | "
+        f"  Konfigurasi    : {result['bit_size']}-bit | Shingle: {result['shingle_mode']} | "
         f"Ambang Hamming: < {threshold}"
     )
     print("-" * width)
@@ -272,6 +301,7 @@ def print_report(result: dict) -> None:
 
     # bagian 2-4: tabel sortir awal, setelah geser kanan 2-bit, dan setelah geser kiri 2-bit
     def _print_table(title: str, rows: list[dict]) -> None:
+        """Helper internal untuk mencetak tabel ASCII sortir desimal & adjacent Hamming."""
         print(f"\n{title}")
         border = "    +----+------+--------------+-------------+-------------------+"
         print(border)
@@ -355,7 +385,13 @@ def print_report(result: dict) -> None:
 
 
 def pick_file(files: list[Path], label: str) -> str | None:
-    """Minta user pilih nomor file dari daftar korpus biar ga usah ketik path manual."""
+    """
+    Kode ini: Helper input pilihan file untuk menu interaktif terminal.
+    Fungsi  : Meminta user memilih nomor dokumen dari daftar korpus dengan validasi input
+              (atau ketik 'q' untuk keluar).
+    Param   : files (list[Path]) -> daftar file .txt; label (str) -> 'Dokumen A' / 'Dokumen B'.
+    Return  : str | None -> path file yang dipilih, atau None jika user keluar.
+    """
     while True:
         choice = input(f"  Pilih nomor {label} (1-{len(files)}, atau 'q' keluar): ").strip().lower()
         if choice == "q":
@@ -365,8 +401,18 @@ def pick_file(files: list[Path], label: str) -> str | None:
         print(f"  Input ga valid. Masukkan angka 1 sampai {len(files)}.")
 
 
-def run_interactive_menu(bit_size: int, threshold: int) -> None:
-    """Menu interaktif sederhana di terminal biar gampang saat demo tanpa ketik path file."""
+def run_interactive_menu(
+    bit_size: int,
+    threshold: int,
+    shingle_mode: str = "unigram",
+) -> None:
+    """
+    Kode ini: Mode menu interaktif CLI saat `python main.py` dijalankan tanpa argumen file.
+    Fungsi  : Menampilkan daftar file .txt di folder corpus/, meminta user memilih Dokumen A & B
+              lewat nomor, lalu langsung menjalankan compare_documents() & print_report().
+    Param   : bit_size (int), threshold (int), shingle_mode (str).
+    Return  : None.
+    """
     corpus_dir = Path("corpus")
     files = sorted(corpus_dir.glob("*.txt")) if corpus_dir.exists() else []
     if len(files) < 2:
@@ -375,7 +421,7 @@ def run_interactive_menu(bit_size: int, threshold: int) -> None:
 
     while True:
         print("\n" + "=" * 60)
-        print("  MENU DEMO PURWARUPA SIMHASH (Folder: corpus/)")
+        print("  MENU DEMO SIMHASH (Folder: corpus/)")
         print("=" * 60)
         for i, f in enumerate(files, start=1):
             print(f"  [{i}] {f.name}")
@@ -393,6 +439,7 @@ def run_interactive_menu(bit_size: int, threshold: int) -> None:
             file_b=file_b,
             bit_size=bit_size,
             threshold=threshold,
+            shingle_mode=shingle_mode,
         )
         print_report(result)
 
@@ -402,10 +449,16 @@ def run_interactive_menu(bit_size: int, threshold: int) -> None:
 
 
 def main() -> None:
-    """Entry point CLI: bisa langsung jalanin `python main.py` (menu pilih angka) atau kasih path file."""
+    """
+    Kode ini: Entry point utama program CLI (`python main.py`).
+    Fungsi  : Membaca argumen baris perintah (doc_a, doc_b, --bits, --threshold, --shingle).
+              Jika doc_a/doc_b tidak diberikan, otomatis masuk ke menu interaktif;
+              jika diberikan, langsung membandingkan kedua file tersebut.
+    Return  : None.
+    """
     # argumen doc_a & doc_b dibuat opsional biar bisa jalanin `python main.py` aja saat demo
     parser = argparse.ArgumentParser(
-        description="Purwarupa deteksi duplikat / hampir duplikat 2 dokumen dengan SimHash."
+        description="Deteksi duplikat / hampir duplikat 2 dokumen dengan SimHash."
     )
     parser.add_argument("doc_a", nargs="?", default=None, help="Path ke file dokumen A (.txt)")
     parser.add_argument("doc_b", nargs="?", default=None, help="Path ke file dokumen B (.txt)")
@@ -418,11 +471,21 @@ def main() -> None:
         default=6,
         help="Nilai ambang jarak Hamming (default: 6)",
     )
+    parser.add_argument(
+        "--shingle",
+        choices=["unigram", "bigram", "unigram+bigram"],
+        default="unigram",
+        help="Jenis shingle yang dipakai (default: unigram)",
+    )
     args = parser.parse_args()
 
     # kalo ga masukin path file, langsung buka menu pilih nomor dokumen
     if not args.doc_a or not args.doc_b:
-        run_interactive_menu(bit_size=args.bits, threshold=args.threshold)
+        run_interactive_menu(
+            bit_size=args.bits,
+            threshold=args.threshold,
+            shingle_mode=args.shingle,
+        )
         return
 
     # kalo path file dimasukin manual lewat terminal, langsung bandingin
@@ -431,6 +494,7 @@ def main() -> None:
         file_b=args.doc_b,
         bit_size=args.bits,
         threshold=args.threshold,
+        shingle_mode=args.shingle,
     )
     print_report(result)
 

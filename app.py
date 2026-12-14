@@ -18,14 +18,24 @@ CORPUS_DIR = Path("corpus")
 
 
 def get_corpus_files() -> list[Path]:
-    """Ambil semua file .txt yg ada di folder corpus/ buat pilihan dropdown."""
+    """
+    Kode ini: Helper pembacaan daftar file korpus untuk dropdown Web UI.
+    Fungsi  : Mengambil dan mengurutkan semua file .txt yang ada di folder corpus/.
+    Return  : list[Path] -> daftar path file .txt (kosong jika folder corpus/ belum ada).
+    """
     if not CORPUS_DIR.exists():
         return []
     return sorted(CORPUS_DIR.glob("*.txt"))
 
 
 def save_uploaded_temp(uploaded_file) -> str:
-    """Simpan file .txt hasil upload ke file sementara biar bisa dibaca compare_documents()."""
+    """
+    Kode ini: Helper penyimpanan sementara untuk file .txt yang di-upload user di Streamlit.
+    Fungsi  : Menulis isi file upload ke temporary file di disk agar bisa dibaca oleh
+              compare_documents() yang menerima path file.
+    Param   : uploaded_file -> objek UploadedFile dari st.file_uploader().
+    Return  : str -> path absolut menuju file sementara (.txt).
+    """
     tmp = tempfile.NamedTemporaryFile(delete=False, suffix=".txt", mode="wb")
     tmp.write(uploaded_file.getvalue())
     tmp.close()
@@ -33,7 +43,13 @@ def save_uploaded_temp(uploaded_file) -> str:
 
 
 def get_indication(result: dict) -> tuple[str, str]:
-    """Tentukan level alert Streamlit berdasarkan status & persentase kemiripan dari main.py."""
+    """
+    Kode ini: Helper penentu warna/level alert kesimpulan di Streamlit.
+    Fungsi  : Memetakan persentase kemiripan (similarity_pct) menjadi tipe banner Streamlit:
+              100% -> 'error' (merah/duplikat), >0% -> 'warning' (kuning/mirip), 0% -> 'info' (biru/beda).
+    Param   : result (dict) -> hasil dari compare_documents().
+    Return  : tuple[str, str] -> (teks status, nama fungsi alert Streamlit).
+    """
     pct = result["similarity_pct"]
     status = result["status"]
 
@@ -45,7 +61,13 @@ def get_indication(result: dict) -> tuple[str, str]:
 
 
 def build_sorted_table_rows(rows: list[dict], threshold: int) -> list[dict]:
-    """Format daftar baris hasil sort_and_check_adjacent() untuk ditampilkan di dataframe."""
+    """
+    Kode ini: Helper pemformat data tabel sortir desimal untuk st.dataframe().
+    Fungsi  : Mengubah daftar record hasil sort_and_check_adjacent() menjadi baris tabel siap tampil
+              (No, ID, Desimal, Adj Hamming, dan label Keterangan: IDENTIK / MIRIP / Beda).
+    Param   : rows (list[dict]) -> data terurut; threshold (int) -> ambang Hamming.
+    Return  : list[dict] -> daftar baris siap dirender oleh st.dataframe().
+    """
     table_rows = []
     for row in rows:
         h = row["adj_hamming"]
@@ -68,7 +90,13 @@ def build_sorted_table_rows(rows: list[dict], threshold: int) -> list[dict]:
 
 
 def render_app() -> None:
-    """Render seluruh tampilan antarmuka Streamlit SimHash."""
+    """
+    Kode ini: Fungsi utama antarmuka Web UI Streamlit (`streamlit run app.py`).
+    Fungsi  : Merender sidebar pengaturan (bit_size, threshold, shingle_mode), pemilih/uploader
+              Dokumen A & B, menjalankan compare_documents(), menyimpan hasil di session_state,
+              lalu menampilkan metrik, ringkasan iterasi, dan 6 tab detail hasil analisis.
+    Return  : None.
+    """
     st.set_page_config(
         page_title="Deteksi Duplikat SimHash — Tugas A",
         page_icon="🔍",
@@ -83,10 +111,15 @@ def render_app() -> None:
         st.header("Pengaturan")
         bit_size = st.selectbox("Dimensi Bit SimHash", [16, 32, 64], index=1)
         threshold = st.slider("Ambang Jarak Hamming (<)", min_value=1, max_value=16, value=6)
+        shingle_mode = st.selectbox(
+            "Mode Shingle",
+            ["unigram", "bigram", "unigram+bigram"],
+            index=0,
+        )
         st.divider()
-        st.caption("Shingle: **unigram**")
         st.success(
             "**Fitur Aktif:**\n"
+            "- Shingle `unigram`, `bigram`, & `unigram+bigram`\n"
             "- SimHash `b`-bit + TF weight\n"
             "- Rotasi 2-bit kanan (`2 >> B`) & kiri (`B << 2`)\n"
             "- Iterasi rotasi berulang (`b // 2` putaran)\n"
@@ -94,8 +127,8 @@ def render_app() -> None:
         )
         st.info(
             "**Sisa Tahap Final:**\n"
-            "- Opsi `bigram` / `unigram+bigram`\n"
-            "- Ganti korpus dengan 5+ dokumen web asli"
+            "- Ganti korpus dengan 5+ dokumen web asli\n"
+            "- Lengkapi NIM & Nama di `ReadMe.txt`"
         )
 
     # pilih sumber dokumen: langsung dari folder corpus/ atau upload file .txt baru
@@ -154,6 +187,7 @@ def render_app() -> None:
             file_b=file_b_path,
             bit_size=bit_size,
             threshold=threshold,
+            shingle_mode=shingle_mode,
         )
         st.session_state["analysis_data"] = {
             "result": result,

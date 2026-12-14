@@ -44,19 +44,20 @@ Buka terminal di folder project ini:
     2. Atau langsung ketik path file (opsional):
        python main.py corpus/doc1_asli.txt corpus/doc3_hampir_duplikat_ringan.txt
 
-    3. Parameter kustom (--bits, --threshold):
-       python main.py --bits 32 --threshold 8
+    3. Parameter kustom (--bits, --threshold, --shingle):
+       python main.py --bits 32 --threshold 8 --shingle bigram
+       python main.py corpus/doc1_asli.txt corpus/doc3_hampir_duplikat_ringan.txt --shingle unigram+bigram
 
 ------------------------------------------------------------
-CATATAN STATUS PROJECT (~90%)
+CATATAN STATUS PROJECT (~95%)
 ------------------------------------------------------------
 - Fitur aktif di CLI (main.py) & Web UI (app.py):
-  SimHash b-bit, jarak Hamming (XOR), sortir desimal awal,
-  rotasi 2-bit kanan (2 >> B) & kiri (B << 2), loop iterasi
-  berulang (b // 2 putaran), serta persentase kemiripan (bonus 5%).
+  Shingle unigram/bigram/unigram+bigram, SimHash b-bit, jarak
+  Hamming (XOR), sortir desimal awal, rotasi 2-bit kanan (2 >> B)
+  & kiri (B << 2), loop iterasi berulang (b // 2 putaran), serta
+  persentase kemiripan (bonus 5%).
 - Sisa menuju final (100%):
-  1. Tambah opsi shingle bigram / unigram+bigram.
-  2. Ganti doc1_asli.txt s.d. doc5_berbeda_topik.txt di corpus/
+  1. Ganti doc1_asli.txt s.d. doc5_berbeda_topik.txt di corpus/
      dengan minimal 5 dokumen .txt asli dari situs web.
-  3. Lengkapi NIM & nama anggota di bagian atas file ini sebelum
+  2. Lengkapi NIM & nama anggota di bagian atas file ini sebelum
      pengarsipan akhir.

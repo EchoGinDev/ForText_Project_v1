@@ -8,7 +8,7 @@
 
 Mendeteksi apakah dua dokumen teks (`.txt`) merupakan **duplikat** atau **hampir duplikat** menggunakan algoritma **SimHash** dan **Hamming Distance** (Tugas Pemrograman Akhir A — Forensic Text IT9443).
 
-- **Status saat ini:** **~90% (Sinkron CLI & Web UI)** — seluruh fitur utama SimHash, rotasi 2-bit kanan/kiri, loop iterasi berulang, dan persentase kemiripan (bonus 5%) sudah aktif di `main.py` dan `app.py`.
+- **Status saat ini:** **~95% (Kode Lengkap CLI & Web UI)** — seluruh fitur teknis Tugas A (termasuk shingle `unigram`/`bigram`/`unigram+bigram`, SimHash `b`-bit, rotasi 2-bit kanan/kiri, loop iterasi berulang, dan persentase kemiripan bonus 5%) sudah aktif di `main.py` dan `app.py`.
 - **Backup versi awal:** Tersimpan di folder `backup/` (diabaikan di `.gitignore`).
 
 ## 2. Prinsip Desain
@@ -80,13 +80,14 @@ doc_a.txt & doc_b.txt
 - `doc_a`, `doc_b`: Path ke 2 file `.txt` yang dibandingkan.
 - `--bits`: Dimensi bit vektor SimHash (default: `32`).
 - `--threshold`: Nilai ambang jarak Hamming agar kalimat dianggap mirip (default: `6`).
+- `--shingle`: Mode shingle (`unigram`, `bigram`, atau `unigram+bigram`; default: `unigram`).
 
-## 7. Sisa Pekerjaan Menuju Versi Final (~10%)
+## 7. Sisa Pekerjaan Menuju Versi Final (~5%)
 
 - [x] Implementasi penuh `rotate_right()` (2-bit shift kanan `2 >> B`), `rotate_left()` (`B << 2`), & loop iterasi rotasi berulang.
 - [x] Perhitungan persentase kemiripan (bonus 5%) & klasifikasi status duplikat otomatis.
 - [x] Sinkronisasi Web UI (`app.py`) dengan seluruh output CLI terbaru (`main.py`).
-- [ ] Opsi shingle `bigram` / `unigram+bigram` di `preprocessing.py`.
+- [x] Opsi shingle `bigram` / `unigram+bigram` di `preprocessing.py`, `main.py`, dan `app.py`.
 - [ ] Mengganti `corpus/doc1_asli.txt`–`doc5_berbeda_topik.txt` dengan minimal 5 dokumen `.txt` asli dari situs web.
 - [ ] Melengkapi NIM & Nama anggota di `ReadMe.txt` lalu mengarsipkan project (tanpa `reference/` dan `backup/`).
 
@@ -112,3 +113,4 @@ doc_a.txt & doc_b.txt
 | 2026-12-09 | v0.16 | Membuat ulang `Presentasi_Purwarupa_TugasA_SimHash.pptx` (8 slide) agar sinkron dengan fitur terbaru (rotasi kanan/kiri, indikator iterasi, bonus 5%, CLI menu interaktif, dan Streamlit UI). |
 | 2026-12-09 | v0.17 | Menambahkan iterasi rotasi berulang (`Rotate 2-bit -> Sort -> Hitung Hamming` terus-menerus selama `bit_size // 2` putaran) dan tabel `[5]` di `main.py`. |
 | 2026-12-14 | v0.18 | Sinkronisasi Web UI (`app.py`) dengan seluruh fitur CLI terbaru (`sorted_right`, `sorted_left`, `rotation_history`, ringkasan iterasi Hamming & indikator geser bit) serta pembaruan status dokumentasi (~90%). |
+| 2026-12-14 | v0.19 | Menambahkan opsi shingle `bigram` dan `unigram+bigram` di `preprocessing.py`, `main.py` (`--shingle`), dan `app.py` (dropdown Mode Shingle) serta memperbarui status project (~95%). |
