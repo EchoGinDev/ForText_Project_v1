@@ -2,7 +2,11 @@
 ## Deteksi Duplikat & Hampir Duplikat Dokumen Teks Menggunakan SimHash
 
 **Mata Kuliah:** Forensic Text (IT9443) — Tugas Pemrograman Akhir A  
-**Status Implementasi:** ~95% (Seluruh fitur kode CLI & Web UI selesai; tersisa penggantian korpus web final & pengisian NIM/Nama di `ReadMe.txt`)
+**Status Implementasi:** ~98% – 100% (Siap Demo & Pengumpulan UAS — kode CLI & Web UI, korpus 5 dokumen penuh, identitas anggota, dan PPT sudah lengkap; tersisa pengarsipan `.zip`/`.rar` ke eclass)  
+**Anggota Kelompok:**
+- `71200581` — Dewangga Yuka Pratama
+- `71230992` — Andriano Kurniawan Ladjeba
+- `71241116` — Putra Eka Setiawan
 
 ---
 
@@ -19,8 +23,8 @@ Project ini dirancang ringan dan minim dependensi eksternal:
 | Komponen | Jenis | Fungsi dalam Project |
 | :--- | :--- | :--- |
 | **Python 3.10+** | Bahasa Pemrograman | Bahasa utama seluruh modul (menggunakan `int.bit_count()` yang tersedia mulai Python 3.10). |
-| **Python Standard Library** (`re`, `hashlib`, `collections.Counter`, `argparse`, `pathlib`, `textwrap`, `tempfile`) | Library Bawaan | Menangani seluruh logika inti (normalisasi regex, hash MD5, hitung TF, CLI argumen, baca file lintas OS, format tabel, dan file sementara upload). |
-| **Streamlit** (`requirements.txt`) | Framework Web UI | Membangun antarmuka web interaktif (`app.py`) tanpa perlu menulis HTML/JavaScript terpisah. |
+| **Python Standard Library** (`re`, `hashlib`, `collections.Counter`, `argparse`, `pathlib`, `textwrap`, `tempfile`, `html`) | Library Bawaan | Menangani seluruh logika inti (normalisasi regex, hash MD5, hitung TF, CLI argumen, baca file lintas OS, format tabel, file sementara upload, serta *HTML escaping* tabel UI). |
+| **Streamlit** (`requirements.txt` & `.streamlit/config.toml`) | Framework Web UI | Membangun antarmuka web interaktif (`app.py`) dengan dukungan **Light & Dark Mode** serta tema presentasi kontras tinggi. |
 | **Git** | Version Control | Melacak riwayat perubahan kode dan dokumentasi. |
 
 > **Catatan Eksplisit:** Project ini **tidak menggunakan database (SQL/NoSQL)** dan **tidak menggunakan REST API / server backend terpisah**. Seluruh data dibaca langsung dari file `.txt` lokal dan diproses di memori (*in-memory*).
@@ -85,18 +89,21 @@ flowchart LR
 ```text
 ForText_Project_v1/
 ├── main.py                                  # [File Utama / CLI & Orkestrator] Pipeline utama + antarmuka terminal
-├── app.py                                   # [Web UI] Antarmuka web interaktif berbasis Streamlit
+├── app.py                                   # [Web UI] Antarmuka web interaktif Streamlit (Light & Dark Mode)
+├── .streamlit/                              # [Konfigurasi UI] Tema terang & kontras tinggi untuk presentasi
+│   └── config.toml
 ├── preprocessing.py                         # [Modul Layanan] Normalisasi teks, segmentasi kalimat, tokenisasi & shingles
 ├── simhash.py                               # [Modul Inti] Algoritma SimHash, XOR Hamming, rotasi 2-bit & sortir
 ├── requirements.txt                         # [Konfigurasi] Daftar dependensi eksternal (`streamlit`)
 ├── ReadMe.txt                               # [Dokumentasi Pengumpulan] Panduan jalankan program + NIM/Nama kelompok
-├── ARCHITECTURE.md                          # [Dokumentasi Teknis] Arsitektur & changelog versi v0.1–v0.19
+├── ARCHITECTURE.md                          # [Dokumentasi Teknis] Arsitektur & changelog versi v0.1–v0.25
 ├── WORKFLOW_SISTEM.md                       # [Dokumentasi Alur] Diagram alur & rumus iterasi Hamming
 ├── MODUL_DOKUMENTASI_PROJECT.md             # [Dokumentasi Lengkap] Modul dokumentasi ini
-├── Presentasi_Purwarupa_TugasA_SimHash.pptx # [Pendukung] Slide presentasi purwarupa
+├── CATATAN_PROJECT.md                       # [Catatan Ringkas] Tujuan, cara kerja, penggunaan, dan batasan project
+├── Presentasi_Purwarupa_TugasA_SimHash.pptx # [Pendukung] Slide presentasi 8 slide
 ├── TugasPemrogramanAkhirForTex26.pdf        # [Referensi Tugas] Panduan resmi tugas pemrograman akhir
 ├── .gitignore                               # [Konfigurasi Git] Mengabaikan __pycache__/, backup/, dll.
-├── corpus/                                  # [Data Korpus] 5 file contoh .txt untuk pengujian
+├── corpus/                                  # [Data Korpus] 5 file artikel penuh .txt untuk pengujian & pengumpulan
 │   ├── doc1_asli.txt
 │   ├── doc2_duplikat_persis.txt
 │   ├── doc3_hampir_duplikat_ringan.txt
@@ -181,15 +188,17 @@ return int(fingerprint_bits, 2)
 
 ---
 
-### 4.4 `app.py` — Antarmuka Web Interaktif (Streamlit)
-- **Tanggung Jawab:** Menyajikan seluruh hasil dari `compare_documents()` secara visual di browser.
-- **Hubungan:** Mengimpor `compare_documents` dari `main.py`.
+### 4.4 `app.py` — Antarmuka Web Interaktif (Streamlit — Light & Dark Mode)
+- **Tanggung Jawab:** Menyajikan seluruh hasil dari `compare_documents()` secara visual, bersih, dan nyaman dilihat di proyektor saat presentasi.
+- **Hubungan:** Mengimpor `compare_documents` dari `main.py` dan menggunakan tema dasar di `.streamlit/config.toml`.
 - **Fungsi Utama:**
   - `get_corpus_files()`: Membaca daftar file `.txt` di folder `corpus/` untuk dropdown.
   - `save_uploaded_temp(uploaded_file)`: Menyimpan file `.txt` hasil upload pengguna ke file sementara agar bisa dibaca oleh `compare_documents()`.
-  - `get_indication(result)`: Menentukan warna banner kesimpulan Streamlit (`error` untuk 100%, `warning` untuk >0%, `info` untuk 0%).
-  - `build_sorted_table_rows(rows, threshold)`: Memformat data tabel sortir desimal agar siap dirender oleh `st.dataframe()`.
-  - `render_app()`: Merender sidebar pengaturan, input dokumen, kartu metrik, expander ringkasan iterasi Hamming & indikator geser bit, serta 6 tab hasil (dilengkapi *custom CSS* agar tombol tab besar/jelas, `st.session_state` agar hasil tidak hilang saat interaksi, dan *toggle* **Tampilkan semua bagian sekaligus** untuk mode presentasi).
+  - `get_verdict_style(result, dark_mode=False)`: Menentukan warna aksen, background lembut, dan deskripsi singkat pada banner kesimpulan agar kontras di Light Mode maupun Dark Mode.
+  - `build_sorted_table_rows(rows, threshold)`: Memformat data tabel sortir desimal (`No`, `ID`, `Desimal`, `Adj Hamming`, `Keterangan`).
+  - `render_styled_table(rows, right_align_cols, mono_cols)`: Merender tabel HTML rapi yang 100% mengikuti tema Light & Dark Mode (baris selang-seling, angka rata kanan berfont monospace `Consolas`, serta badge warna `IDENTIK` / `MIRIP`).
+  - `inject_presentation_css(dark_mode=False)`: Menyeragamkan font (`Segoe UI` & `Consolas`) serta mengatur warna latar, top bar, sidebar, dropdown, tombol primary, alert box, kartu metrik, tab pill, dan textarea untuk kedua mode tema.
+  - `render_app()`: Merender sidebar (toggle **Mode Gelap** + pengaturan bit, threshold, dan mode shingle), kartu pemilih dokumen, banner kesimpulan + *progress bar*, 4 kartu KPI, 2 kartu tabel ringkasan (*Rincian Iterasi Hamming* & *Indikator Geser Bit*), serta 6 tab analisis (termasuk perbandingan kalimat A vs B berdampingan dan *toggle* **Tampilkan semua bagian sekaligus** untuk mode presentasi).
 
 ---
 
@@ -249,7 +258,7 @@ Bayangkan setiap kalimat adalah **seorang siswa** dan setiap kata di dalamnya ad
 | 3 | **Rotasi 2-Bit & Loop Iterasi Penuh** | Geser kanan (`2 >> B`), geser kiri (`B << 2`), sortir ulang, dan loop `bit_size // 2` putaran. | `simhash.py`, `main.py`, `app.py` | Fingerprint A+B → Tabel `[2]`, `[3]`, `[4]`, `[5]` & indikator geser bit. |
 | 4 | **Persentase Kemiripan & Klasifikasi (Bonus 5%)** | Menghitung rasio kalimat cocok terhadap total kalimat + status duplikasi otomatis. | `main.py`, `app.py` | Jumlah kalimat cocok → Persentase (`%`) & label status. |
 | 5 | **Menu Interaktif CLI** | Memilih dokumen dari `corpus/` lewat angka tanpa mengetik path (`python main.py`). | `main.py` (`pick_file`, `run_interactive_menu`) | Pilihan nomor dokumen → Laporan tabel ASCII di terminal. |
-| 6 | **Antarmuka Web Streamlit** | Upload/pilih file, atur parameter, lihat 6 tab hasil, atau aktifkan mode presentasi (tampilkan semua). | `app.py` | Interaksi browser → Kartu metrik, expander, & 6 tab interaktif. |
+| 6 | **Antarmuka Web Streamlit (Light & Dark Mode)** | Upload/pilih file, atur parameter, toggle Mode Gelap/Terang, lihat banner kesimpulan + progress bar, 2 tabel ringkasan, 6 tab hasil (tabel HTML konsisten tema), atau mode presentasi. | `app.py`, `.streamlit/config.toml` | Interaksi browser → Kartu KPI, tabel HTML, perbandingan kalimat A vs B berdampingan. |
 
 ---
 
@@ -308,4 +317,4 @@ Project ini mengimplementasikan sistem deteksi duplikat dan hampir duplikat doku
 - **Segmentasi Kalimat Sederhana:** Pemecahan kalimat menggunakan regex tanda baca akhir (`.`, `!`, `?`), sehingga singkatan seperti *"Dr."* atau *"Rp."* berpotensi terpotong jika muncul di dokumen nyata.
 - **Perbandingan 1-ke-1 (2 Dokumen):** Saat ini sistem membandingkan 2 dokumen sekaligus, belum mendukung pencarian massal (*batch*) terhadap ribuan dokumen sekaligus.
 - **Format Input Terbatas pada `.txt`:** Belum mendukung ekstraksi langsung dari `.pdf` atau `.docx`.
-- **Korpus & Administrasi Akhir:** Folder `corpus/` masih berisi 5 dokumen contoh pengujian (perlu diganti minimal 5 dokumen `.txt` asli dari situs web) dan identitas anggota di `ReadMe.txt` masih perlu dilengkapi sebelum pengarsipan akhir.
+- **Pengemasan Akhir eclass:** Tinggal mengarsipkan file `.py`, `ReadMe.txt`, `requirements.txt`, `.streamlit/`, dan `corpus/` ke format `.zip`/`.rar` (tanpa `reference/`, `backup/`, dan `persiapan_corpus/`).

@@ -24,6 +24,7 @@ ForText_Project_v1/
 ├── ARCHITECTURE.md      # Dokumentasi arsitektur ini (selalu diupdate tiap ada perubahan)
 ├── WORKFLOW_SISTEM.md   # Diagram dan penjelasan alur kerja sistem end-to-end
 ├── ReadMe.txt           # Panduan menjalankan program + NIM & Nama anggota (syarat pengumpulan)
+├── CATATAN_PROJECT.md   # Catatan ringkas tujuan, cara kerja, penggunaan, dan batasan project
 ├── main.py              # Entry point CLI purwarupa: baca 2 file, jalankan SimHash, cetak laporan
 ├── app.py               # Antarmuka web sederhana (Streamlit) yang rapi untuk presentasi
 ├── .streamlit/          # Konfigurasi tema terang & kontras tinggi untuk presentasi
@@ -122,3 +123,5 @@ doc_a.txt & doc_b.txt
 | 2026-12-15 | v0.22 | Memperbarui status project ke ~98%–100% setelah pembaruan 5 dokumen korpus penuh di `corpus/` dan kelengkapan identitas anggota; siap commit GitHub & pengarsipan eclass. |
 | 2026-12-15 | v0.23 | Menambahkan toggle **Mode Gelap (Dark Mode)** di sidebar `app.py` dengan palet warna kontras tinggi untuk semua kartu, tab, badge, dan banner kesimpulan. |
 | 2026-12-15 | v0.24 | Audit menyeluruh konsistensi Light & Dark Mode di `app.py`: mengganti tabel kanvas ke `render_styled_table()` HTML agar 100% mengikuti tema, menyeragamkan font (`Segoe UI` & `Consolas`), memperbaiki kontras header bar, selectbox, tombol primary, alert box, metric delta, dan disabled textarea. |
+| 2026-12-15 | v0.25 | Memperbarui `MODUL_DOKUMENTASI_PROJECT.md` agar sinkron dengan UI Light/Dark Mode (`app.py` & `.streamlit/config.toml`), identitas anggota kelompok, dan status akhir project (~98%–100%). |
+| 2026-12-15 | v0.26 | Menambahkan `CATATAN_PROJECT.md` sebagai penjelasan ringkas tujuan, pipeline, penggunaan, interpretasi hasil, dan keterbatasan project. |
