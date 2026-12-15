@@ -1,12 +1,13 @@
 """
 app.py
-Antarmuka web Streamlit yang rapi dan nyaman dilihat saat presentasi Tugas A (SimHash).
-Langsung pakai logic yg udah ada di main.py biar ga duplikat kode.
+Antarmuka web Streamlit yang rapi, konsisten (Light & Dark Mode), dan nyaman dilihat
+saat presentasi Tugas A (SimHash). Langsung pakai logic yg udah ada di main.py.
 
 Cara jalanin:
     streamlit run app.py
 """
 
+from html import escape
 from pathlib import Path
 import tempfile
 
@@ -42,47 +43,47 @@ def save_uploaded_temp(uploaded_file) -> str:
     return tmp.name
 
 
-def get_verdict_style(result: dict) -> tuple[str, str, str]:
+def get_verdict_style(result: dict, dark_mode: bool = False) -> tuple[str, str, str]:
     """
-    Kode ini: Helper penentu warna & teks banner kesimpulan agar mudah dibaca saat presentasi.
+    Kode ini: Helper penentu warna & teks banner kesimpulan (mendukung Light & Dark Mode).
     Fungsi  : Memetakan persentase kemiripan ke warna aksen (hex), background lembut (hex),
-              dan ringkasan penjelasan singkat.
-    Param   : result (dict) -> hasil dari compare_documents().
+              dan ringkasan penjelasan singkat yang kontras di mode terang maupun gelap.
+    Param   : result (dict) -> hasil dari compare_documents(); dark_mode (bool) -> status mode gelap.
     Return  : tuple[str, str, str] -> (warna_border, warna_bg, deskripsi_singkat).
     """
     pct = result["similarity_pct"]
     if pct == 100.0:
         return (
-            "#B91C1C",
-            "#FEF2F2",
+            "#F87171" if dark_mode else "#B91C1C",
+            "#3B1519" if dark_mode else "#FEF2F2",
             "Seluruh kalimat pada kedua dokumen memiliki fingerprint identik (Hamming = 0).",
         )
     if pct >= 50.0:
         return (
-            "#B45309",
-            "#FFFBEB",
+            "#FBBF24" if dark_mode else "#B45309",
+            "#3A2A12" if dark_mode else "#FFFBEB",
             "Sebagian besar kalimat terdeteksi mirip di bawah ambang Hamming.",
         )
     if pct > 0.0:
         return (
-            "#D97706",
-            "#FFFBEB",
+            "#F59E0B" if dark_mode else "#D97706",
+            "#362712" if dark_mode else "#FFFBEB",
             "Ditemukan beberapa kalimat yang mirip/identik di antara kedua dokumen.",
         )
     return (
-        "#15803D",
-        "#F0FDF4",
+        "#4ADE80" if dark_mode else "#15803D",
+        "#123022" if dark_mode else "#F0FDF4",
         "Tidak ditemukan pasangan kalimat mirip di bawah ambang Hamming.",
     )
 
 
 def build_sorted_table_rows(rows: list[dict], threshold: int) -> list[dict]:
     """
-    Kode ini: Helper pemformat data tabel sortir desimal untuk st.dataframe().
-    Fungsi  : Mengubah daftar record hasil sort_and_check_adjacent() menjadi baris tabel siap tampil
+    Kode ini: Helper pemformat data tabel sortir desimal agar siap dirender.
+    Fungsi  : Mengubah daftar record hasil sort_and_check_adjacent() menjadi baris tabel
               (No, ID, Desimal, Adj Hamming, dan label Keterangan).
     Param   : rows (list[dict]) -> data terurut; threshold (int) -> ambang Hamming.
-    Return  : list[dict] -> daftar baris siap dirender oleh st.dataframe().
+    Return  : list[dict] -> daftar baris siap dirender oleh render_styled_table().
     """
     table_rows = []
     for row in rows:
@@ -105,122 +106,399 @@ def build_sorted_table_rows(rows: list[dict], threshold: int) -> list[dict]:
     return table_rows
 
 
-def inject_presentation_css() -> None:
+def render_styled_table(
+    rows: list[dict],
+    right_align_cols: set[str] | None = None,
+    mono_cols: set[str] | None = None,
+) -> None:
     """
-    Kode ini: Styling CSS ringan agar tampilan bersih, lega, dan nyaman dilihat di proyektor.
-    Fungsi  : Merapikan jarak atas halaman, kartu metrik, tab navigasi bergaya pill hijau,
-              serta badge status IDENTIK / MIRIP.
+    Kode ini: Helper renderer tabel HTML yg 100% mengikuti tema Light & Dark Mode.
+    Fungsi  : Menggantikan st.dataframe() (yg kanvasnya tetap putih saat Dark Mode) dengan
+              tabel HTML bersih, font seragam, angka rata kanan, dan badge status berwarna.
+    Param   : rows (list[dict]) -> data baris; right_align_cols -> kolom rata kanan;
+              mono_cols -> kolom berfont monospace.
     Return  : None.
     """
+    if not rows:
+        st.info("Tidak ada data untuk ditampilkan.")
+        return
+
+    right_cols = right_align_cols or set()
+    mono_set = mono_cols or set()
+    headers = list(rows[0].keys())
+
+    th_html = "".join(
+        f"<th class=\"{'num' if h in right_cols else ''}\">{escape(str(h))}</th>"
+        for h in headers
+    )
+
+    body_parts = []
+    for r in rows:
+        tds = []
+        for h in headers:
+            val = str(r[h])
+            cls = []
+            if h in right_cols:
+                cls.append("num")
+            if h in mono_set:
+                cls.append("mono")
+
+            if h == "Keterangan":
+                if val == "IDENTIK":
+                    cell_html = "<span class='badge-identik'>IDENTIK</span>"
+                elif val.startswith("MIRIP"):
+                    cell_html = f"<span class='badge-mirip'>{escape(val)}</span>"
+                else:
+                    cell_html = f"<span class='muted-cell'>{escape(val)}</span>"
+            else:
+                cell_html = escape(val)
+
+            cls_attr = f" class=\"{' '.join(cls)}\"" if cls else ""
+            tds.append(f"<td{cls_attr}>{cell_html}</td>")
+        body_parts.append(f"<tr>{''.join(tds)}</tr>")
+
+    table_html = (
+        "<div class='sim-table-wrap'>"
+        "<table class='sim-table'>"
+        f"<thead><tr>{th_html}</tr></thead>"
+        f"<tbody>{''.join(body_parts)}</tbody>"
+        "</table>"
+        "</div>"
+    )
+    st.markdown(table_html, unsafe_allow_html=True)
+
+
+def inject_presentation_css(dark_mode: bool = False) -> None:
+    """
+    Kode ini: Styling CSS menyeluruh untuk Light Mode & Dark Mode agar konsisten & jelas dibaca.
+    Fungsi  : Menyeragamkan font (sans-serif & monospace), warna latar, top bar, sidebar,
+              dropdown, tombol, alert, tabel HTML, kartu metrik, tab pill, dan textarea.
+    Param   : dark_mode (bool) -> True untuk mode gelap, False untuk mode terang.
+    Return  : None.
+    """
+    if dark_mode:
+        app_bg = "#0B1120"
+        sidebar_bg = "#111827"
+        card_bg = "#1E293B"
+        row_alt_bg = "#162032"
+        row_hover_bg = "#26354D"
+        th_bg = "#0F172A"
+        border_c = "#334155"
+        text_main = "#F1F5F9"
+        text_muted = "#94A3B8"
+        hero_grad = "linear-gradient(135deg, #064E3B 0%, #15803D 100%)"
+        tab_bg = "#1E293B"
+        tab_text = "#CBD5E1"
+        tab_active_bg = "#14532D"
+        tab_active_border = "#4ADE80"
+        tab_active_text = "#DCFCE7"
+        badge_id_bg, badge_id_fg = "#451A1A", "#FCA5A5"
+        badge_mr_bg, badge_mr_fg = "#452C0F", "#FCD34D"
+        verdict_desc_c = "#CBD5E1"
+        input_bg = "#0F172A"
+        code_fg = "#86EFAC"
+    else:
+        app_bg = "#F8FAFC"
+        sidebar_bg = "#FFFFFF"
+        card_bg = "#FFFFFF"
+        row_alt_bg = "#F8FAFC"
+        row_hover_bg = "#F0FDF4"
+        th_bg = "#F1F5F9"
+        border_c = "#CBD5E1"
+        text_main = "#0F172A"
+        text_muted = "#475569"
+        hero_grad = "linear-gradient(135deg, #14532D 0%, #15803D 100%)"
+        tab_bg = "#FFFFFF"
+        tab_text = "#334155"
+        tab_active_bg = "#DCFCE7"
+        tab_active_border = "#15803D"
+        tab_active_text = "#14532D"
+        badge_id_bg, badge_id_fg = "#FEE2E2", "#B91C1C"
+        badge_mr_bg, badge_mr_fg = "#FEF3C7", "#B45309"
+        verdict_desc_c = "#334155"
+        input_bg = "#FFFFFF"
+        code_fg = "#14532D"
+
     st.markdown(
-        """
+        f"""
         <style>
-        .block-container {
-            padding-top: 1.6rem;
+        /* Font seragam & nyaman dibaca di proyektor */
+        html, body, .stApp, .stApp button, .stApp input, .stApp select, .stApp textarea {{
+            font-family: 'Segoe UI', system-ui, -apple-system, BlinkMacSystemFont, sans-serif !important;
+        }}
+        .stApp code, .mono {{
+            font-family: 'Consolas', 'Courier New', monospace !important;
+        }}
+
+        /* Latar utama & teks dasar */
+        .stApp {{
+            background-color: {app_bg};
+            color: {text_main};
+        }}
+        header[data-testid="stHeader"], div[data-testid="stToolbar"] {{
+            background-color: {app_bg} !important;
+            color: {text_main} !important;
+        }}
+        header[data-testid="stHeader"] * {{
+            color: {text_main} !important;
+        }}
+        section[data-testid="stSidebar"] {{
+            background-color: {sidebar_bg};
+            border-right: 1px solid {border_c};
+        }}
+        section[data-testid="stSidebar"] *,
+        .stApp p, .stApp h1, .stApp h2, .stApp h3, .stApp h4, .stApp h5,
+        .stApp label, .stApp li {{
+            color: {text_main};
+        }}
+        .stApp [data-testid="stCaptionContainer"] * {{
+            color: {text_muted} !important;
+            font-size: 0.88rem;
+        }}
+        .stApp hr {{
+            border-color: {border_c} !important;
+        }}
+        div[data-testid="stTooltipIcon"] svg {{
+            fill: {text_muted} !important;
+        }}
+        .block-container {{
+            padding-top: 1.5rem;
             padding-bottom: 2.5rem;
             max-width: 1180px;
-        }
+        }}
+
+        /* Tombol Primary (Bandingkan) selalu hijau kontras dengan teks putih */
+        button[kind="primary"] {{
+            background-color: #15803D !important;
+            border: 1px solid #15803D !important;
+            border-radius: 0.55rem !important;
+        }}
+        button[kind="primary"]:hover {{
+            background-color: #166534 !important;
+        }}
+        button[kind="primary"] * {{
+            color: #FFFFFF !important;
+            font-weight: 600 !important;
+        }}
+
+        /* Alert box (st.info / st.warning) ikut tema aktif */
+        div[data-testid="stAlert"] {{
+            background-color: {card_bg} !important;
+            border: 1px solid {border_c} !important;
+            border-radius: 0.7rem !important;
+        }}
+        div[data-testid="stAlert"] * {{
+            color: {text_main} !important;
+        }}
+
+        /* Bordered container card */
+        div[data-testid="stVerticalBlockBorderWrapper"] {{
+            background-color: {card_bg};
+            border-color: {border_c} !important;
+            border-radius: 0.75rem;
+        }}
+
+        /* Selectbox, dropdown popup, file uploader, code pill, & disabled textarea */
+        div[data-testid="stSelectbox"] div[data-baseweb="select"] > div,
+        div[data-testid="stSelectbox"] div[data-baseweb="select"] > div > div,
+        div[data-testid="stSelectbox"] input,
+        textarea,
+        section[data-testid="stFileUploaderDropzone"] {{
+            background-color: {input_bg} !important;
+            color: {text_main} !important;
+            border-color: {border_c} !important;
+        }}
+        textarea:disabled {{
+            color: {text_main} !important;
+            -webkit-text-fill-color: {text_main} !important;
+            opacity: 1 !important;
+            font-size: 0.92rem !important;
+            line-height: 1.55 !important;
+        }}
+        div[data-testid="stSelectbox"] svg {{
+            fill: {text_main} !important;
+        }}
+        div[data-baseweb="popover"] ul,
+        div[data-baseweb="popover"] li,
+        div[data-baseweb="popover"] div {{
+            background-color: {card_bg} !important;
+            color: {text_main} !important;
+        }}
+        div[data-baseweb="popover"] li:hover {{
+            background-color: {row_hover_bg} !important;
+        }}
+        .stApp code {{
+            background-color: {input_bg} !important;
+            color: {code_fg} !important;
+            border: 1px solid {border_c};
+            padding: 0.1rem 0.35rem;
+            border-radius: 0.35rem;
+        }}
+
         /* Header banner bersih */
-        .hero-box {
-            background: linear-gradient(135deg, #14532D 0%, #15803D 100%);
+        .hero-box {{
+            background: {hero_grad};
             color: #FFFFFF;
             padding: 1.35rem 1.7rem;
             border-radius: 0.9rem;
             margin-bottom: 1.25rem;
-            box-shadow: 0 4px 14px rgba(20, 83, 45, 0.14);
-        }
-        .hero-tag {
+            box-shadow: 0 4px 14px rgba(0, 0, 0, 0.22);
+        }}
+        .hero-box * {{
+            color: #FFFFFF !important;
+        }}
+        .hero-tag {{
             font-size: 0.78rem;
             font-weight: 700;
             letter-spacing: 0.08em;
             text-transform: uppercase;
-            color: #BBF7D0;
+            color: #BBF7D0 !important;
             margin-bottom: 0.25rem;
-        }
-        .hero-title {
+        }}
+        .hero-title {{
             font-size: 1.7rem;
             font-weight: 700;
             margin: 0;
             line-height: 1.25;
-        }
-        .hero-sub {
+        }}
+        .hero-sub {{
             font-size: 0.95rem;
-            color: #DCFCE7;
+            color: #DCFCE7 !important;
             margin-top: 0.35rem;
             margin-bottom: 0;
-        }
+        }}
+
         /* Kartu metrik rapi & high-contrast */
-        div[data-testid="stMetric"] {
-            background-color: #FFFFFF;
-            border: 1px solid #E2E8F0;
+        div[data-testid="stMetric"] {{
+            background-color: {card_bg};
+            border: 1px solid {border_c};
             border-radius: 0.75rem;
             padding: 0.85rem 1rem;
-            box-shadow: 0 1px 3px rgba(15, 23, 42, 0.04);
-        }
-        div[data-testid="stMetricLabel"] {
+            box-shadow: 0 1px 3px rgba(15, 23, 42, 0.08);
+        }}
+        div[data-testid="stMetricLabel"] * {{
             font-size: 0.85rem;
-            color: #475569;
+            color: {text_muted} !important;
             font-weight: 600;
-        }
-        div[data-testid="stMetricValue"] {
+        }}
+        div[data-testid="stMetricValue"] * {{
             font-size: 1.65rem;
-            color: #0F172A;
+            color: {text_main} !important;
             font-weight: 700;
-        }
+        }}
+        div[data-testid="stMetricDelta"] * {{
+            color: {text_muted} !important;
+            font-size: 0.82rem !important;
+        }}
+        div[data-testid="stMetricDelta"] svg {{
+            display: none !important;
+        }}
+
         /* Banner kesimpulan */
-        .verdict-box {
+        .verdict-box {{
             border-radius: 0.75rem;
             padding: 1rem 1.25rem;
             margin: 0.9rem 0 1.1rem 0;
-        }
-        .verdict-title {
+            border: 1px solid {border_c};
+        }}
+        .verdict-title {{
             font-size: 1.15rem;
             font-weight: 700;
             margin: 0 0 0.2rem 0;
-        }
-        .verdict-desc {
+        }}
+        .verdict-desc {{
             font-size: 0.92rem;
             margin: 0;
-            color: #334155;
-        }
-        /* Badge kalimat */
-        .badge-identik {
-            background-color: #FEE2E2;
-            color: #B91C1C;
+            color: {verdict_desc_c} !important;
+        }}
+
+        /* Badge status */
+        .badge-identik {{
+            background-color: {badge_id_bg};
+            color: {badge_id_fg} !important;
             padding: 0.18rem 0.6rem;
             border-radius: 999px;
             font-size: 0.78rem;
             font-weight: 700;
-        }
-        .badge-mirip {
-            background-color: #FEF3C7;
-            color: #B45309;
+            display: inline-block;
+        }}
+        .badge-mirip {{
+            background-color: {badge_mr_bg};
+            color: {badge_mr_fg} !important;
             padding: 0.18rem 0.6rem;
             border-radius: 999px;
             font-size: 0.78rem;
             font-weight: 700;
-        }
+            display: inline-block;
+        }}
+        .muted-cell {{
+            color: {text_muted} !important;
+        }}
+
+        /* Tabel HTML konsisten Light & Dark Mode */
+        .sim-table-wrap {{
+            width: 100%;
+            overflow-x: auto;
+            border: 1px solid {border_c};
+            border-radius: 0.65rem;
+            background-color: {card_bg};
+            margin-top: 0.35rem;
+        }}
+        .sim-table {{
+            width: 100%;
+            border-collapse: collapse;
+            font-size: 0.9rem;
+            color: {text_main};
+        }}
+        .sim-table thead th {{
+            background-color: {th_bg};
+            color: {text_main} !important;
+            font-weight: 700;
+            text-align: left;
+            padding: 0.65rem 0.85rem;
+            border-bottom: 1px solid {border_c};
+            white-space: nowrap;
+        }}
+        .sim-table tbody td {{
+            padding: 0.58rem 0.85rem;
+            border-bottom: 1px solid {border_c};
+            color: {text_main} !important;
+            vertical-align: middle;
+        }}
+        .sim-table tbody tr:last-child td {{
+            border-bottom: none;
+        }}
+        .sim-table tbody tr:nth-child(even) {{
+            background-color: {row_alt_bg};
+        }}
+        .sim-table tbody tr:hover {{
+            background-color: {row_hover_bg};
+        }}
+        .sim-table th.num, .sim-table td.num {{
+            text-align: right;
+        }}
+
         /* Tab navigasi bergaya pill */
-        div[data-testid="stTabs"] div[data-baseweb="tab-list"] {
+        div[data-testid="stTabs"] div[data-baseweb="tab-list"] {{
             flex-wrap: wrap;
             gap: 0.45rem;
             border-bottom: none;
             margin-bottom: 0.6rem;
-        }
-        div[data-testid="stTabs"] button[data-baseweb="tab"] {
+        }}
+        div[data-testid="stTabs"] button[data-baseweb="tab"] {{
             font-size: 0.92rem;
             font-weight: 600;
             padding: 0.5rem 0.95rem;
             border-radius: 0.6rem;
-            border: 1px solid #CBD5E1;
-            background-color: #FFFFFF;
-            color: #334155;
-        }
-        div[data-testid="stTabs"] button[data-baseweb="tab"][aria-selected="true"] {
-            border-color: #15803D;
-            background-color: #DCFCE7;
-            color: #14532D;
-        }
+            border: 1px solid {border_c};
+            background-color: {tab_bg};
+            color: {tab_text};
+        }}
+        div[data-testid="stTabs"] button[data-baseweb="tab"][aria-selected="true"] {{
+            border-color: {tab_active_border};
+            background-color: {tab_active_bg};
+            color: {tab_active_text};
+        }}
         </style>
         """,
         unsafe_allow_html=True,
@@ -230,9 +508,9 @@ def inject_presentation_css() -> None:
 def render_app() -> None:
     """
     Kode ini: Fungsi utama antarmuka Web UI Streamlit (`streamlit run app.py`).
-    Fungsi  : Merender tampilan bersih untuk presentasi: header, panel pengaturan sidebar,
-              kartu pemilih 2 dokumen, metrik + kesimpulan visual, ringkasan iterasi/geser bit,
-              serta 6 tab detail analisis (dengan opsi tampilkan semua untuk mode presentasi).
+    Fungsi  : Merender tampilan bersih & konsisten (Light/Dark Mode) untuk presentasi:
+              header, panel pengaturan sidebar, kartu pemilih 2 dokumen, metrik + kesimpulan
+              visual, 2 kartu tabel ringkasan, serta 6 tab detail analisis.
     Return  : None.
     """
     st.set_page_config(
@@ -240,22 +518,12 @@ def render_app() -> None:
         page_icon="🔍",
         layout="wide",
     )
-    inject_presentation_css()
 
-    # Header utama bergaya banner bersih
-    st.markdown(
-        """
-        <div class="hero-box">
-            <div class="hero-tag">Forensic Text (IT9443)  •  Tugas Pemrograman Akhir A</div>
-            <h1 class="hero-title">Deteksi Duplikat &amp; Hampir Duplikat Dokumen (SimHash)</h1>
-            <p class="hero-sub">Perbandingan teks berbasis fingerprint SimHash, jarak Hamming (XOR), rotasi 2-bit, dan persentase kemiripan.</p>
-        </div>
-        """,
-        unsafe_allow_html=True,
-    )
-
-    # Sidebar ringkas & fokus ke pengaturan demo
+    # Sidebar ringkas & fokus ke pengaturan demo + toggle Dark Mode
     with st.sidebar:
+        st.subheader("Tampilan")
+        dark_mode = st.toggle("Mode Gelap (Dark Mode)", value=False)
+        st.divider()
         st.subheader("Pengaturan Algoritma")
         bit_size = st.selectbox(
             "Dimensi Bit SimHash",
@@ -280,9 +548,23 @@ def render_app() -> None:
         st.caption(
             "**Panduan Singkat:**\n"
             "1. Pilih 2 dokumen `.txt`.\n"
-            "2. Klik **Bandingkan Dokumen**.\n"
+            "2. Klik **Bandingkan**.\n"
             "3. Jelaskan metrik, pasangan kalimat, dan tabel sortir di bawah."
         )
+
+    inject_presentation_css(dark_mode=dark_mode)
+
+    # Header utama bergaya banner bersih
+    st.markdown(
+        """
+        <div class="hero-box">
+            <div class="hero-tag">Forensic Text (IT9443)  •  Tugas Pemrograman Akhir A</div>
+            <h1 class="hero-title">Deteksi Duplikat &amp; Hampir Duplikat Dokumen (SimHash)</h1>
+            <p class="hero-sub">Perbandingan teks berbasis fingerprint SimHash, jarak Hamming (XOR), rotasi 2-bit, dan persentase kemiripan.</p>
+        </div>
+        """,
+        unsafe_allow_html=True,
+    )
 
     # Kartu pemilihan dokumen yg rapi & terstruktur
     with st.container(border=True):
@@ -379,10 +661,10 @@ def render_app() -> None:
     pct = result["similarity_pct"]
 
     # Banner kesimpulan utama yg langsung terbaca dari jauh
-    border_c, bg_c, desc_text = get_verdict_style(result)
+    border_c, bg_c, desc_text = get_verdict_style(result, dark_mode=dark_mode)
     st.markdown(
         f"""
-        <div class="verdict-box" style="background:{bg_c}; border-left: 6px solid {border_c}; border-top:1px solid #E2E8F0; border-right:1px solid #E2E8F0; border-bottom:1px solid #E2E8F0;">
+        <div class="verdict-box" style="background:{bg_c}; border-left: 6px solid {border_c};">
             <p class="verdict-title" style="color:{border_c};">Kesimpulan: {result['status']} — {pct:.2f}%</p>
             <p class="verdict-desc">{desc_text} &nbsp;|&nbsp; Konfigurasi: <b>{active_bits}-bit</b> • <b>{active_shingle}</b> • Ambang <b>&lt; {active_threshold}</b></p>
         </div>
@@ -393,52 +675,54 @@ def render_app() -> None:
     # Progress bar visual kemiripan
     st.progress(min(max(pct / 100.0, 0.0), 1.0))
 
-    # 4 kartu KPI bersih
+    # 4 kartu KPI bersih (delta_color="off" biar ga muncul panah naik/turun yg membingungkan)
     m1, m2, m3, m4 = st.columns(4)
-    m1.metric("Dokumen A", f"{total_a} kalimat", label_a)
-    m2.metric("Dokumen B", f"{total_b} kalimat", label_b)
+    m1.metric("Dokumen A", f"{total_a} kalimat", label_a, delta_color="off")
+    m2.metric("Dokumen B", f"{total_b} kalimat", label_b, delta_color="off")
     m3.metric(
         "Kalimat Cocok",
         f"{total_match} / {total_a}",
         f"Identik: {identik_count}  •  Mirip: {mirip_count}",
+        delta_color="off",
     )
     m4.metric(
         "Total Iterasi Hamming",
         f"{result['hamming_total_count']}x",
         f"{len(rounds)} putaran rotasi",
+        delta_color="off",
     )
 
-    # 2 kartu ringkasan teknis berdampingan (jauh lebih enak dibaca daripada daftar teks panjang)
+    # 2 kartu ringkasan teknis berdampingan (tabel HTML konsisten Light & Dark Mode)
     st.markdown("")
     c_iter, c_shift = st.columns(2)
     with c_iter:
         with st.container(border=True):
             st.markdown("**Rincian Iterasi Hamming**")
             st.caption("Jumlah pemanggilan fungsi `hamming_distance()` pada setiap tahap:")
-            st.dataframe(
+            render_styled_table(
                 [
                     {"Tahap": "Pasangan A vs B", "Iterasi": f"{result['hamming_pairwise_count']}x"},
                     {"Tahap": "Sortir Awal (0 bit)", "Iterasi": f"{result['hamming_sort_count']}x"},
                     {"Tahap": "Geser Kanan (2 >> B) & Kiri (B << 2)", "Iterasi": f"{result['hamming_right_count'] + result['hamming_left_count']}x"},
                     {"Tahap": f"Loop Berulang ({len(rounds)} putaran)", "Iterasi": f"{result['hamming_loop_count']}x"},
                 ],
-                width="stretch",
-                hide_index=True,
+                right_align_cols={"Iterasi"},
+                mono_cols={"Iterasi"},
             )
 
     with c_shift:
         with st.container(border=True):
             st.markdown(f"**Indikator Geser Bit (Pasangan Bersebelahan `< {active_threshold}`)**")
             st.caption("Perbandingan jumlah pasangan mirip yang bersebelahan sebelum & sesudah rotasi:")
-            st.dataframe(
+            render_styled_table(
                 [
                     {"Kondisi": "Sortir Awal (0 bit)", "Pasangan Mirip": f"{result['adj_similar_initial']} pasangan"},
                     {"Kondisi": "Geser Kanan (2 >> B)", "Pasangan Mirip": f"{result['adj_similar_right']} pasangan"},
                     {"Kondisi": "Geser Kiri (B << 2)", "Pasangan Mirip": f"{result['adj_similar_left']} pasangan"},
                     {"Kondisi": f"Unik di Loop ({len(rounds)} putaran)", "Pasangan Mirip": f"{result['unique_rotation_pairs']} pasangan"},
                 ],
-                width="stretch",
-                hide_index=True,
+                right_align_cols={"Pasangan Mirip"},
+                mono_cols={"Pasangan Mirip"},
             )
 
     # Header bagian detail + toggle mode presentasi
@@ -475,10 +759,10 @@ def render_app() -> None:
 
     def _render_sorted_section(desc: str, rows: list[dict]) -> None:
         st.caption(desc)
-        st.dataframe(
+        render_styled_table(
             build_sorted_table_rows(rows, active_threshold),
-            width="stretch",
-            hide_index=True,
+            right_align_cols={"No", "Desimal", "Adj Hamming"},
+            mono_cols={"ID", "Desimal", "Adj Hamming"},
         )
 
     def _render_rotation_loop() -> None:
@@ -495,7 +779,11 @@ def render_app() -> None:
             }
             for item in rounds
         ]
-        st.dataframe(loop_rows, width="stretch", hide_index=True)
+        render_styled_table(
+            loop_rows,
+            right_align_cols={"Putaran", "Total Geser", "Hamming"},
+            mono_cols={"Total Geser", "Hamming", "Pasangan Mirip Bersebelahan"},
+        )
 
     def _render_documents() -> None:
         st.caption("Pratinjau teks asli kedua dokumen yang dibandingkan.")
