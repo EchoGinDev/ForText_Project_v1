@@ -13,31 +13,35 @@ import tempfile
 
 import streamlit as st
 
-from main import compare_documents
+from main import compare_documents, load_text
 
 CORPUS_DIR = Path("corpus")
 
 
 def get_corpus_files() -> list[Path]:
     """
-    Kode ini: Helper pembacaan daftar file korpus untuk dropdown Web UI.
-    Fungsi  : Mengambil dan mengurutkan semua file .txt yang ada di folder corpus/.
-    Return  : list[Path] -> daftar path file .txt (kosong jika folder corpus/ belum ada).
+    Kode ini: Helper pembacaan daftar file korpus (.txt & .pdf) untuk dropdown Web UI.
+    Fungsi  : Mengambil dan mengurutkan semua file .txt dan .pdf yang ada di folder corpus/.
+    Return  : list[Path] -> daftar path file (kosong jika folder corpus/ belum ada).
     """
     if not CORPUS_DIR.exists():
         return []
-    return sorted(CORPUS_DIR.glob("*.txt"))
+    return sorted(
+        f for f in CORPUS_DIR.iterdir()
+        if f.is_file() and f.suffix.lower() in {".txt", ".pdf"}
+    )
 
 
 def save_uploaded_temp(uploaded_file) -> str:
     """
-    Kode ini: Helper penyimpanan sementara untuk file .txt yang di-upload user di Streamlit.
-    Fungsi  : Menulis isi file upload ke temporary file di disk agar bisa dibaca oleh
-              compare_documents() yang menerima path file.
+    Kode ini: Helper penyimpanan sementara untuk file .txt/.pdf yang di-upload user di Streamlit.
+    Fungsi  : Menulis isi file upload ke temporary file dengan ekstensi aslinya (.txt / .pdf)
+              agar bisa dibaca oleh load_text() dan compare_documents().
     Param   : uploaded_file -> objek UploadedFile dari st.file_uploader().
-    Return  : str -> path absolut menuju file sementara (.txt).
+    Return  : str -> path absolut menuju file sementara.
     """
-    tmp = tempfile.NamedTemporaryFile(delete=False, suffix=".txt", mode="wb")
+    suffix = Path(uploaded_file.name).suffix.lower() or ".txt"
+    tmp = tempfile.NamedTemporaryFile(delete=False, suffix=suffix, mode="wb")
     tmp.write(uploaded_file.getvalue())
     tmp.close()
     return tmp.name
@@ -547,7 +551,7 @@ def render_app() -> None:
         st.divider()
         st.caption(
             "**Panduan Singkat:**\n"
-            "1. Pilih 2 dokumen `.txt`.\n"
+            "1. Pilih 2 dokumen `.txt` atau `.pdf`.\n"
             "2. Klik **Bandingkan**.\n"
             "3. Jelaskan metrik, pasangan kalimat, dan tabel sortir di bawah."
         )
@@ -574,7 +578,7 @@ def render_app() -> None:
         with h_right:
             source_mode = st.radio(
                 "Sumber",
-                ["Folder corpus/", "Upload .txt"],
+                ["Folder corpus/", "Upload .txt / .pdf"],
                 horizontal=True,
                 label_visibility="collapsed",
             )
@@ -589,7 +593,7 @@ def render_app() -> None:
         if source_mode == "Folder corpus/":
             corpus_files = get_corpus_files()
             if len(corpus_files) < 2:
-                st.warning("Minimal harus ada 2 file `.txt` di folder `corpus/`.")
+                st.warning("Minimal harus ada 2 file (`.txt` / `.pdf`) di folder `corpus/`.")
                 return
 
             names = [f.name for f in corpus_files]
@@ -604,12 +608,12 @@ def render_app() -> None:
                 label_b = choice_b
         else:
             with col1:
-                up_a = st.file_uploader("Dokumen A (.txt)", type=["txt"], key="up_a")
+                up_a = st.file_uploader("Dokumen A (.txt / .pdf)", type=["txt", "pdf"], key="up_a")
                 if up_a:
                     file_a_path = save_uploaded_temp(up_a)
                     label_a = up_a.name
             with col2:
-                up_b = st.file_uploader("Dokumen B (.txt)", type=["txt"], key="up_b")
+                up_b = st.file_uploader("Dokumen B (.txt / .pdf)", type=["txt", "pdf"], key="up_b")
                 if up_b:
                     file_b_path = save_uploaded_temp(up_b)
                     label_b = up_b.name
@@ -634,8 +638,8 @@ def render_app() -> None:
             "result": result,
             "label_a": label_a,
             "label_b": label_b,
-            "text_a": Path(file_a_path).read_text(encoding="utf-8"),
-            "text_b": Path(file_b_path).read_text(encoding="utf-8"),
+            "text_a": load_text(file_a_path),
+            "text_b": load_text(file_b_path),
         }
 
     analysis_data = st.session_state.get("analysis_data")

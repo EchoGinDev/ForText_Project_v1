@@ -12,8 +12,8 @@ Anggota Kelompok:
 PRASYARAT
 ------------------------------------------------------------
 - Python 3.10 atau lebih baru.
-- Mode CLI (main.py): tidak memerlukan library eksternal.
-- Mode Web UI (app.py): perlu install Streamlit (`pip install -r requirements.txt`).
+- Mode CLI (main.py): untuk file .txt tidak memerlukan library eksternal; untuk file .pdf memerlukan `pypdf`.
+- Mode Web UI (app.py): perlu install dependensi (`pip install -r requirements.txt`).
 
 ------------------------------------------------------------
 STRUKTUR FILE
@@ -22,7 +22,7 @@ STRUKTUR FILE
 - main.py          : Program utama (CLI) untuk membandingkan 2 dokumen.
 - preprocessing.py : Normalisasi teks, segmentasi kalimat, dan shingles unigram.
 - simhash.py       : Perhitungan SimHash, jarak Hamming (XOR), rotasi 2-bit, dan sortir desimal.
-- corpus/          : Folder korpus mini (minimal 5 dokumen .txt).
+- corpus/          : Folder korpus mini (minimal 5 dokumen .txt; mendukung juga file .pdf).
 - requirements.txt : Dependensi untuk antarmuka Streamlit.
 - ARCHITECTURE.md  : Dokumentasi arsitektur project.
 - WORKFLOW_SISTEM.md : Diagram dan alur kerja sistem end-to-end.

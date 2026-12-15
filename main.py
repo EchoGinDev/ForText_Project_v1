@@ -26,14 +26,27 @@ from simhash import (
 
 def load_text(filepath: str) -> str:
     """
-    Kode ini: Helper pembacaan file teks (.txt) dari korpus.
-    Fungsi  : Membaca seluruh isi dokumen teks menggunakan encoding UTF-8 lewat pathlib
-              agar kompatibel di Windows, Linux, maupun macOS.
-    Param   : filepath (str) -> path menuju file .txt.
+    Kode ini: Helper pembacaan file dokumen (.txt atau .pdf).
+    Fungsi  : Jika file berekstensi .pdf, mengekstrak teks seluruh halaman menggunakan pypdf;
+              jika .txt, membaca langsung menggunakan encoding UTF-8 lewat pathlib.
+    Param   : filepath (str) -> path menuju file .txt atau .pdf.
     Return  : str -> isi teks mentah dokumen.
     """
+    path = Path(filepath)
+    if path.suffix.lower() == ".pdf":
+        try:
+            from pypdf import PdfReader
+        except ImportError as exc:
+            raise RuntimeError(
+                "Library 'pypdf' belum terpasang. Jalankan: pip install pypdf"
+            ) from exc
+
+        reader = PdfReader(str(path))
+        pages = [(page.extract_text() or "") for page in reader.pages]
+        return "\n".join(pages)
+
     # pake pathlib biar path file aman di Windows maupun Linux/Mac
-    return Path(filepath).read_text(encoding="utf-8")
+    return path.read_text(encoding="utf-8")
 
 
 def build_fingerprints(
@@ -414,9 +427,16 @@ def run_interactive_menu(
     Return  : None.
     """
     corpus_dir = Path("corpus")
-    files = sorted(corpus_dir.glob("*.txt")) if corpus_dir.exists() else []
+    files = (
+        sorted(
+            f for f in corpus_dir.iterdir()
+            if f.is_file() and f.suffix.lower() in {".txt", ".pdf"}
+        )
+        if corpus_dir.exists()
+        else []
+    )
     if len(files) < 2:
-        print("Minimal harus ada 2 file .txt di folder corpus/.")
+        print("Minimal harus ada 2 file (.txt / .pdf) di folder corpus/.")
         return
 
     while True:

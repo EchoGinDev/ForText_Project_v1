@@ -316,5 +316,5 @@ Project ini mengimplementasikan sistem deteksi duplikat dan hampir duplikat doku
 ### Keterbatasan
 - **Segmentasi Kalimat Sederhana:** Pemecahan kalimat menggunakan regex tanda baca akhir (`.`, `!`, `?`), sehingga singkatan seperti *"Dr."* atau *"Rp."* berpotensi terpotong jika muncul di dokumen nyata.
 - **Perbandingan 1-ke-1 (2 Dokumen):** Saat ini sistem membandingkan 2 dokumen sekaligus, belum mendukung pencarian massal (*batch*) terhadap ribuan dokumen sekaligus.
-- **Format Input Terbatas pada `.txt`:** Belum mendukung ekstraksi langsung dari `.pdf` atau `.docx`.
+- **Format Input Mendukung `.txt` & `.pdf`:** File `.txt` dibaca langsung dengan UTF-8 dan file `.pdf` diekstrak teksnya via `pypdf` (belum mendukung `.docx` atau PDF hasil scan gambar tanpa OCR).
 - **Pengemasan Akhir eclass:** Tinggal mengarsipkan file `.py`, `ReadMe.txt`, `requirements.txt`, `.streamlit/`, dan `corpus/` ke format `.zip`/`.rar` (tanpa `reference/`, `backup/`, dan `persiapan_corpus/`).

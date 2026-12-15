@@ -124,4 +124,6 @@ doc_a.txt & doc_b.txt
 | 2026-12-15 | v0.23 | Menambahkan toggle **Mode Gelap (Dark Mode)** di sidebar `app.py` dengan palet warna kontras tinggi untuk semua kartu, tab, badge, dan banner kesimpulan. |
 | 2026-12-15 | v0.24 | Audit menyeluruh konsistensi Light & Dark Mode di `app.py`: mengganti tabel kanvas ke `render_styled_table()` HTML agar 100% mengikuti tema, menyeragamkan font (`Segoe UI` & `Consolas`), memperbaiki kontras header bar, selectbox, tombol primary, alert box, metric delta, dan disabled textarea. |
 | 2026-12-15 | v0.25 | Memperbarui `MODUL_DOKUMENTASI_PROJECT.md` agar sinkron dengan UI Light/Dark Mode (`app.py` & `.streamlit/config.toml`), identitas anggota kelompok, dan status akhir project (~98%–100%). |
+| 2026-12-15 | v0.26 | Menambahkan slide presentasi versi singkat 4 slide (`Presentasi_Singkat_4Slide_TugasA_SimHash.pptx`) dengan identitas anggota lengkap. |
+| 2026-12-15 | v0.27 | Menambahkan dukungan input file `.pdf` (via `pypdf`) pada `load_text()` di `main.py`, menu interaktif CLI, dropdown & uploader `app.py`, serta `requirements.txt`. |
 | 2026-12-15 | v0.26 | Menambahkan `CATATAN_PROJECT.md` sebagai penjelasan ringkas tujuan, pipeline, penggunaan, interpretasi hasil, dan keterbatasan project. |
