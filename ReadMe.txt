@@ -32,9 +32,21 @@ CARA MENJALANKAN PROGRAM
 ------------------------------------------------------------
 Buka terminal di folder project ini:
 
-[A] Mode Web UI (Streamlit — paling mudah saat demo):
-    pip install -r requirements.txt
-    streamlit run app.py
+[A] Mode Web UI (Streamlit — paling mudah & nyaman saat demo):
+    1. Buka terminal (PowerShell / CMD) di folder project ini.
+    2. Install dependensi (cukup sekali di awal):
+       pip install -r requirements.txt
+    3. Jalankan aplikasi Web UI Streamlit:
+       streamlit run app.py
+       (Jika perintah `streamlit` tidak dikenali, gunakan:)
+       python -m streamlit run app.py
+    4. Browser akan terbuka otomatis di http://localhost:8501.
+    5. Di tampilan Web UI:
+       - Atur Mode Gelap (Light/Dark Mode), Dimensi Bit (16/32/64),
+         Ambang Hamming, dan Mode Shingle di sidebar kiri.
+       - Pilih 2 dokumen dari folder corpus/ atau upload file .txt/.pdf.
+       - Klik tombol "Bandingkan" untuk melihat hasil & 6 tab analisis.
+    6. Tekan Ctrl + C di terminal untuk menghentikan server.
 
 [B] Mode Terminal (CLI):
     1. Mode menu interaktif (paling simpel, tinggal pilih nomor dokumen):
@@ -48,15 +60,11 @@ Buka terminal di folder project ini:
        python main.py corpus/doc1_asli.txt corpus/doc3_hampir_duplikat_ringan.txt --shingle unigram+bigram
 
 ------------------------------------------------------------
-CATATAN STATUS PROJECT (~95%)
+CATATAN FITUR AKTIF
 ------------------------------------------------------------
+- Mendukung input file .txt dan .pdf (di folder corpus/ maupun upload).
 - Fitur aktif di CLI (main.py) & Web UI (app.py):
   Shingle unigram/bigram/unigram+bigram, SimHash b-bit, jarak
   Hamming (XOR), sortir desimal awal, rotasi 2-bit kanan (2 >> B)
-  & kiri (B << 2), loop iterasi berulang (b // 2 putaran), serta
-  persentase kemiripan (bonus 5%).
-- Sisa menuju final (100%):
-  1. Ganti doc1_asli.txt s.d. doc5_berbeda_topik.txt di corpus/
-     dengan minimal 5 dokumen .txt asli dari situs web.
-  2. Lengkapi NIM & nama anggota di bagian atas file ini sebelum
-     pengarsipan akhir.
+  & kiri (B << 2), loop iterasi berulang (b // 2 putaran),
+  persentase kemiripan (bonus 5%), serta Light/Dark Mode di Web UI.

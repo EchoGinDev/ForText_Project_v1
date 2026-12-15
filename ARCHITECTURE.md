@@ -126,4 +126,5 @@ doc_a.txt & doc_b.txt
 | 2026-12-15 | v0.25 | Memperbarui `MODUL_DOKUMENTASI_PROJECT.md` agar sinkron dengan UI Light/Dark Mode (`app.py` & `.streamlit/config.toml`), identitas anggota kelompok, dan status akhir project (~98%–100%). |
 | 2026-12-15 | v0.26 | Menambahkan slide presentasi versi singkat 4 slide (`Presentasi_Singkat_4Slide_TugasA_SimHash.pptx`) dengan identitas anggota lengkap. |
 | 2026-12-15 | v0.27 | Menambahkan dukungan input file `.pdf` (via `pypdf`) pada `load_text()` di `main.py`, menu interaktif CLI, dropdown & uploader `app.py`, serta `requirements.txt`. |
+| 2026-12-15 | v0.28 | Menambahkan `README.md` (panduan lengkap menjalankan project untuk GitHub) dan menyinkronkan catatan fitur di `ReadMe.txt`. |
 | 2026-12-15 | v0.26 | Menambahkan `CATATAN_PROJECT.md` sebagai penjelasan ringkas tujuan, pipeline, penggunaan, interpretasi hasil, dan keterbatasan project. |
