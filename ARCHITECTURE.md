@@ -8,7 +8,7 @@
 
 Mendeteksi apakah dua dokumen teks (`.txt`) merupakan **duplikat** atau **hampir duplikat** menggunakan algoritma **SimHash** dan **Hamming Distance** (Tugas Pemrograman Akhir A — Forensic Text IT9443).
 
-- **Status saat ini:** **~95% (Kode Lengkap CLI & Web UI)** — seluruh fitur teknis Tugas A (termasuk shingle `unigram`/`bigram`/`unigram+bigram`, SimHash `b`-bit, rotasi 2-bit kanan/kiri, loop iterasi berulang, dan persentase kemiripan bonus 5%) sudah aktif di `main.py` dan `app.py`.
+- **Status saat ini:** **~98% – 100% (Siap Demo & Pengumpulan UAS)** — seluruh fitur teknis Tugas A (shingle `unigram`/`bigram`/`unigram+bigram`, SimHash `b`-bit, rotasi 2-bit kanan/kiri, loop iterasi berulang, dan bonus 5%), 5 dokumen korpus `.txt` final, UI presentasi Streamlit, `ReadMe.txt` (NIM & Nama), dan PPT 8 slide sudah lengkap. Tinggal mengarsipkan `.zip`/`.rar` saat pengumpulan ke eclass.
 - **Backup versi awal:** Tersimpan di folder `backup/` (diabaikan di `.gitignore`).
 
 ## 2. Prinsip Desain
@@ -25,7 +25,9 @@ ForText_Project_v1/
 ├── WORKFLOW_SISTEM.md   # Diagram dan penjelasan alur kerja sistem end-to-end
 ├── ReadMe.txt           # Panduan menjalankan program + NIM & Nama anggota (syarat pengumpulan)
 ├── main.py              # Entry point CLI purwarupa: baca 2 file, jalankan SimHash, cetak laporan
-├── app.py               # Antarmuka web sederhana (Streamlit) untuk demo purwarupa
+├── app.py               # Antarmuka web sederhana (Streamlit) yang rapi untuk presentasi
+├── .streamlit/          # Konfigurasi tema terang & kontras tinggi untuk presentasi
+│   └── config.toml      # Palet hijau akademis & background bersih
 ├── requirements.txt     # Daftar dependensi untuk antarmuka Streamlit (`streamlit`)
 ├── preprocessing.py     # Normalisasi lowercase, segmentasi kalimat (+ ID), tokenisasi & unigram
 ├── simhash.py           # Hash token b-bit, bobot TF, vektor v, fingerprint, XOR Hamming & sort awal
@@ -73,7 +75,7 @@ doc_a.txt & doc_b.txt
 | `preprocessing.py` | `normalize_text`, `segment_sentences`, `tokenize`, `make_shingles` | Menyiapkan teks mentah menjadi daftar kalimat ber-ID dan shingles unigram. |
 | `simhash.py` | `hash_shingle`, `int_to_binary`, `compute_simhash`, `hamming_distance`, `rotate_right`, `rotate_left`, `sort_and_check_adjacent` | Inti komputasi SimHash, XOR Hamming, rotasi 2-bit kanan (`2 >> B`) & kiri (`B << 2`), dan pengurutan desimal. |
 | `main.py` | `load_text`, `build_fingerprints`, `compare_documents`, `print_report`, `pick_file`, `run_interactive_menu`, `main` | Mengorkestrasi pipeline SimHash untuk 2 dokumen (mendukung menu interaktif pilih angka & argumen CLI, lengkap dengan rotasi 2-bit, loop iterasi, dan persentase kemiripan). |
-| `app.py` | `get_corpus_files`, `save_uploaded_temp`, `get_indication`, `build_sorted_table_rows`, `render_app` | Antarmuka web Streamlit yang sinkron dengan CLI terbaru (metrik, ringkasan iterasi Hamming, indikator geser bit, dan 6 tab hasil). |
+| `app.py` | `get_corpus_files`, `save_uploaded_temp`, `get_verdict_style`, `build_sorted_table_rows`, `inject_presentation_css`, `render_app` | Antarmuka web Streamlit yang rapi dan nyaman untuk presentasi (hero header, banner kesimpulan + progress bar, kartu KPI, 2 tabel ringkasan, dan 6 tab analisis). |
 
 ## 6. Parameter Konfigurasi (CLI `main.py`)
 
@@ -82,14 +84,15 @@ doc_a.txt & doc_b.txt
 - `--threshold`: Nilai ambang jarak Hamming agar kalimat dianggap mirip (default: `6`).
 - `--shingle`: Mode shingle (`unigram`, `bigram`, atau `unigram+bigram`; default: `unigram`).
 
-## 7. Sisa Pekerjaan Menuju Versi Final (~5%)
+## 7. Sisa Pekerjaan Menuju Pengumpulan Akhir (~2%)
 
 - [x] Implementasi penuh `rotate_right()` (2-bit shift kanan `2 >> B`), `rotate_left()` (`B << 2`), & loop iterasi rotasi berulang.
 - [x] Perhitungan persentase kemiripan (bonus 5%) & klasifikasi status duplikat otomatis.
-- [x] Sinkronisasi Web UI (`app.py`) dengan seluruh output CLI terbaru (`main.py`).
+- [x] Sinkronisasi Web UI (`app.py`) dengan seluruh output CLI terbaru (`main.py`) + tema presentasi `.streamlit/config.toml`.
 - [x] Opsi shingle `bigram` / `unigram+bigram` di `preprocessing.py`, `main.py`, dan `app.py`.
-- [ ] Mengganti `corpus/doc1_asli.txt`–`doc5_berbeda_topik.txt` dengan minimal 5 dokumen `.txt` asli dari situs web.
-- [ ] Melengkapi NIM & Nama anggota di `ReadMe.txt` lalu mengarsipkan project (tanpa `reference/` dan `backup/`).
+- [x] Memperbarui 5 dokumen korpus `.txt` di `corpus/` dengan teks artikel penuh.
+- [x] Melengkapi NIM & Nama anggota di `ReadMe.txt` dan Slide 1 PPT.
+- [ ] Mengarsipkan project (`.zip`/`.rar`, tanpa `reference/`, `backup/`, dan `persiapan_corpus/`) untuk diunggah ke eclass.
 
 ## 8. Riwayat Perubahan (Changelog)
 
@@ -114,3 +117,6 @@ doc_a.txt & doc_b.txt
 | 2026-12-09 | v0.17 | Menambahkan iterasi rotasi berulang (`Rotate 2-bit -> Sort -> Hitung Hamming` terus-menerus selama `bit_size // 2` putaran) dan tabel `[5]` di `main.py`. |
 | 2026-12-14 | v0.18 | Sinkronisasi Web UI (`app.py`) dengan seluruh fitur CLI terbaru (`sorted_right`, `sorted_left`, `rotation_history`, ringkasan iterasi Hamming & indikator geser bit) serta pembaruan status dokumentasi (~90%). |
 | 2026-12-14 | v0.19 | Menambahkan opsi shingle `bigram` dan `unigram+bigram` di `preprocessing.py`, `main.py` (`--shingle`), dan `app.py` (dropdown Mode Shingle) serta memperbarui status project (~95%). |
+| 2026-12-15 | v0.20 | Merapikan tampilan UI Streamlit (`app.py`) + tema `.streamlit/config.toml` agar lebih lega, kontras tinggi, mudah dipahami, dan nyaman dilihat saat presentasi (hero banner, verdict card + progress bar, 2 kartu tabel ringkasan, dan perbandingan kalimat A vs B berdampingan). |
+| 2026-12-15 | v0.21 | Melengkapi NIM & Nama anggota kelompok (Dewangga Yuka Pratama, Andriano Kurniawan Ladjeba, Putra Eka Setiawan) di `ReadMe.txt` dan Slide 1 `Presentasi_Purwarupa_TugasA_SimHash.pptx`. |
+| 2026-12-15 | v0.22 | Memperbarui status project ke ~98%–100% setelah pembaruan 5 dokumen korpus penuh di `corpus/` dan kelengkapan identitas anggota; siap commit GitHub & pengarsipan eclass. |

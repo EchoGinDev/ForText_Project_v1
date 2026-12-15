@@ -4,10 +4,9 @@ Tugas A: Deteksi Duplikat / Hampir Duplikat (SimHash)
 ============================================================
 
 Anggota Kelompok:
-1. [NIM Anggota 1] - [Nama Lengkap Anggota 1]
-2. [NIM Anggota 2] - [Nama Lengkap Anggota 2]
-3. [NIM Anggota 3] - [Nama Lengkap Anggota 3]
-(Silakan lengkapi sesuai anggota kelompok)
+1. 71200581 - Dewangga Yuka Pratama
+2. 71230992 - Andriano Kurniawan Ladjeba
+3. 71241116 - Putra Eka Setiawan
 
 ------------------------------------------------------------
 PRASYARAT
